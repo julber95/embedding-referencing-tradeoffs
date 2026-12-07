@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Génère les 3 jeux de données du protocole (environ 500 000 commandes chacun).
+# Generate the protocol's 3 datasets (about 500,000 orders each).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python data/generate.py --n-clients 100000 --cardinalite 5   --seed 42
-python data/generate.py --n-clients 10000  --cardinalite 50  --seed 42
-python data/generate.py --n-clients 1000   --cardinalite 500 --seed 42
+uv run python data/generate.py --n-customers 100000 --cardinality 5   --seed 42
+uv run python data/generate.py --n-customers 10000  --cardinality 50  --seed 42
+uv run python data/generate.py --n-customers 1000   --cardinality 500 --seed 42
