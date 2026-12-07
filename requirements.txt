@@ -1,0 +1,7 @@
+pymongo>=4.6
+faker>=24
+pyyaml>=6
+pandas>=2
+matplotlib>=3.8
+pytest>=8
+mongomock>=4.1
