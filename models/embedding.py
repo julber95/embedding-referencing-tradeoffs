@@ -1,102 +1,102 @@
-"""Modèle EMBEDDING : les commandes sont stockées dans un tableau à l'intérieur du client.
+"""EMBEDDING model: orders are stored in an array inside the customer document.
 
-Collection `clients` :
+Collection `customers`:
 {
-  "_id": 1, "nom": "...", "email": "...", "ville": "...", "date_inscription": Date,
-  "commandes": [
-    {"_id": 101, "date": Date, "statut": "livree", "montant": 45.0, "articles": [...]},
+  "_id": 1, "name": "...", "email": "...", "city": "...", "signup_date": Date,
+  "orders": [
+    {"_id": 101, "date": Date, "status": "delivered", "amount": 45.0, "items": [...]},
     ...
   ]
 }
-Le client_id n'est pas répété dans les commandes : c'est le _id du document parent.
+customer_id is not repeated in the orders: it is the _id of the parent document.
 """
 from collections import defaultdict
 
 from pymongo import ASCENDING
 
-from .base import Modele, convertir_dates
+from .base import Model, convert_dates
 
-SANS_COMMANDES = {"commandes": 0}
+WITHOUT_ORDERS = {"orders": 0}
 
 
-class ModeleEmbedding(Modele):
-    nom = "embedding"
-    collections = ("clients",)
+class EmbeddingModel(Model):
+    name = "embedding"
+    collections = ("customers",)
 
     def __init__(self, db):
         super().__init__(db)
-        self.clients = db["clients"]
+        self.customers = db["customers"]
 
-    # --- mise en place -------------------------------------------------------
-    def charger(self, clients, commandes, taille_lot=1000):
-        self.clients.drop()
-        par_client = defaultdict(list)
-        for c in commandes:
-            c = convertir_dates(dict(c))
-            client_id = c.pop("client_id")
-            par_client[client_id].append(c)
-        lot = []
-        for cl in clients:
-            doc = convertir_dates(dict(cl))
-            doc["commandes"] = sorted(par_client.get(doc["_id"], []), key=lambda c: c["_id"])
-            lot.append(doc)
-            if len(lot) >= taille_lot:
-                self.clients.insert_many(lot, ordered=False)
-                lot = []
-        if lot:
-            self.clients.insert_many(lot, ordered=False)
-        self.creer_index()
+    # --- setup ---------------------------------------------------------------
+    def load(self, customers, orders, batch_size=1000):
+        self.customers.drop()
+        per_customer = defaultdict(list)
+        for o in orders:
+            o = convert_dates(dict(o))
+            customer_id = o.pop("customer_id")
+            per_customer[customer_id].append(o)
+        batch = []
+        for cu in customers:
+            doc = convert_dates(dict(cu))
+            doc["orders"] = sorted(per_customer.get(doc["_id"], []), key=lambda o: o["_id"])
+            batch.append(doc)
+            if len(batch) >= batch_size:
+                self.customers.insert_many(batch, ordered=False)
+                batch = []
+        if batch:
+            self.customers.insert_many(batch, ordered=False)
+        self.create_indexes()
 
-    def creer_index(self):
-        # Retrouver un client à partir d'une de ses commandes (lire / modifier une commande).
-        self.clients.create_index([("commandes._id", ASCENDING)])
+    def create_indexes(self):
+        # Find a customer from one of its orders (read / update an order).
+        self.customers.create_index([("orders._id", ASCENDING)])
 
-    # --- lectures ------------------------------------------------------------
-    def lire_client(self, client_id):
-        self.nb_requetes += 1
-        return self.clients.find_one({"_id": client_id}, SANS_COMMANDES)
+    # --- reads ---------------------------------------------------------------
+    def get_customer(self, customer_id):
+        self.n_queries += 1
+        return self.customers.find_one({"_id": customer_id}, WITHOUT_ORDERS)
 
-    def lire_commandes_client(self, client_id):
-        self.nb_requetes += 1
-        doc = self.clients.find_one({"_id": client_id}, {"commandes": 1})
+    def get_customer_orders(self, customer_id):
+        self.n_queries += 1
+        doc = self.customers.find_one({"_id": customer_id}, {"orders": 1})
         if doc is None:
             return []
-        return [dict(c, client_id=client_id) for c in doc.get("commandes", [])]
+        return [dict(o, customer_id=customer_id) for o in doc.get("orders", [])]
 
-    def lire_commande(self, commande_id):
-        self.nb_requetes += 1
-        # La projection $elemMatch ne renvoie que la commande demandée, pas tout le tableau.
-        # (Équivalent à {"commandes.$": 1}, que mongomock ne sait pas simuler.)
-        doc = self.clients.find_one({"commandes._id": commande_id},
-                                    {"commandes": {"$elemMatch": {"_id": commande_id}}})
+    def get_order(self, order_id):
+        self.n_queries += 1
+        # The $elemMatch projection returns only the requested order, not the whole array.
+        # (Equivalent to {"orders.$": 1}, which mongomock cannot simulate.)
+        doc = self.customers.find_one({"orders._id": order_id},
+                                      {"orders": {"$elemMatch": {"_id": order_id}}})
         if doc is None:
             return None
-        return dict(doc["commandes"][0], client_id=doc["_id"])
+        return dict(doc["orders"][0], customer_id=doc["_id"])
 
-    def lire_client_avec_commandes(self, client_id):
-        """Opération « fiche client + commandes » : 1 seule requête en embedding."""
-        self.nb_requetes += 1
-        doc = self.clients.find_one({"_id": client_id})
+    def get_customer_with_orders(self, customer_id):
+        """"Customer profile + orders" operation: a single query with embedding."""
+        self.n_queries += 1
+        doc = self.customers.find_one({"_id": customer_id})
         if doc is not None:
-            doc["commandes"] = [dict(c, client_id=client_id) for c in doc.get("commandes", [])]
+            doc["orders"] = [dict(o, customer_id=customer_id) for o in doc.get("orders", [])]
         return doc
 
-    # --- écritures -----------------------------------------------------------
-    def modifier_commande(self, commande_id, nouveau_statut):
-        self.nb_requetes += 1
-        r = self.clients.update_one({"commandes._id": commande_id},
-                                    {"$set": {"commandes.$.statut": nouveau_statut}})
+    # --- writes --------------------------------------------------------------
+    def update_order(self, order_id, new_status):
+        self.n_queries += 1
+        r = self.customers.update_one({"orders._id": order_id},
+                                      {"$set": {"orders.$.status": new_status}})
         return r.modified_count
 
-    def modifier_client(self, client_id, nouvelle_ville):
-        self.nb_requetes += 1
-        r = self.clients.update_one({"_id": client_id}, {"$set": {"ville": nouvelle_ville}})
+    def update_customer(self, customer_id, new_city):
+        self.n_queries += 1
+        r = self.customers.update_one({"_id": customer_id}, {"$set": {"city": new_city}})
         return r.modified_count
 
-    def ajouter_commande(self, client_id, commande):
-        """Ajoute une commande à la fin du tableau : le document client grossit."""
-        self.nb_requetes += 1
-        c = convertir_dates(dict(commande))
-        c.pop("client_id", None)
-        r = self.clients.update_one({"_id": client_id}, {"$push": {"commandes": c}})
+    def add_order(self, customer_id, order):
+        """Append an order to the end of the array: the customer document grows."""
+        self.n_queries += 1
+        o = convert_dates(dict(order))
+        o.pop("customer_id", None)
+        r = self.customers.update_one({"_id": customer_id}, {"$push": {"orders": o}})
         return r.modified_count

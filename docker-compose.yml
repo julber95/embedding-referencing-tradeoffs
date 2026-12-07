@@ -4,7 +4,7 @@ services:
     container_name: nosql-mongo
     ports:
       - "27017:27017"
-    # Mémoire fixée pour que les mesures soient reproductibles d'une machine à l'autre.
+    # Fixed memory so that measurements are reproducible from one machine to another.
     mem_limit: 4g
     command: ["mongod", "--wiredTigerCacheSizeGB", "1.5"]
     volumes:
