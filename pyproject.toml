@@ -1,0 +1,17 @@
+[project]
+name = "embedding-referencing-tradeoffs"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "faker>=24",
+    "matplotlib>=3.8",
+    "pandas>=2",
+    "pymongo>=4.6",
+    "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = [
+    "mongomock>=4.1",
+    "pytest>=8",
+]
