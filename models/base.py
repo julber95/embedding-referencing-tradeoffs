@@ -1,97 +1,97 @@
-"""Contrat 1 : interface commune à tous les modèles MongoDB.
+"""Contract 1: common interface shared by all MongoDB models.
 
-Toutes les méthodes de lecture renvoient les MÊMES structures, quel que soit le modèle :
-- un client : {"_id", "nom", "email", "ville", "date_inscription"} (sans ses commandes)
-- une commande : {"_id", "client_id", "date", "statut", "montant", "articles"}
-- les commandes d'un client : liste de commandes triée par _id
+All read methods return the SAME structures, whatever the model:
+- a customer: {"_id", "name", "email", "city", "signup_date"} (without its orders)
+- an order: {"_id", "customer_id", "date", "status", "amount", "items"}
+- a customer's orders: list of orders sorted by _id
 
-Chaque appel à la base incrémente self.nb_requetes, pour mesurer les requêtes
-supplémentaires éventuelles du referencing.
+Each database call increments self.n_queries, to measure any extra queries
+needed by referencing.
 """
 from abc import ABC, abstractmethod
 from datetime import datetime
 
 
-def convertir_dates(doc: dict, champs=("date", "date_inscription")) -> dict:
-    """Les fichiers JSONL stockent les dates en ISO 8601 ; MongoDB les stocke en Date."""
-    for c in champs:
-        if c in doc and isinstance(doc[c], str):
-            doc[c] = datetime.fromisoformat(doc[c])
+def convert_dates(doc: dict, fields=("date", "signup_date")) -> dict:
+    """JSONL files store dates as ISO 8601 strings; MongoDB stores them as Date."""
+    for f in fields:
+        if f in doc and isinstance(doc[f], str):
+            doc[f] = datetime.fromisoformat(doc[f])
     return doc
 
 
-class Modele(ABC):
-    nom: str = "abstrait"
+class Model(ABC):
+    name: str = "abstract"
 
     def __init__(self, db):
-        """db : une base pymongo (client[nom_base])."""
+        """db: a pymongo database (client[db_name])."""
         self.db = db
-        self.nb_requetes = 0
+        self.n_queries = 0
 
-    # --- mise en place -------------------------------------------------------
+    # --- setup ---------------------------------------------------------------
     @abstractmethod
-    def charger(self, clients, commandes, taille_lot: int = 1000):
-        """Vide les collections du modèle et y charge les données (listes de dicts)."""
+    def load(self, customers, orders, batch_size: int = 1000):
+        """Drop the model's collections and load the data into them (lists of dicts)."""
 
     @abstractmethod
-    def creer_index(self):
+    def create_indexes(self):
         ...
 
-    # --- les opérations du workload -----------------------------------------
+    # --- workload operations -------------------------------------------------
     @abstractmethod
-    def lire_client(self, client_id): ...
+    def get_customer(self, customer_id): ...
 
     @abstractmethod
-    def lire_commandes_client(self, client_id): ...
+    def get_customer_orders(self, customer_id): ...
 
     @abstractmethod
-    def lire_commande(self, commande_id): ...
+    def get_order(self, order_id): ...
 
     @abstractmethod
-    def modifier_commande(self, commande_id, nouveau_statut): ...
+    def update_order(self, order_id, new_status): ...
 
     @abstractmethod
-    def modifier_client(self, client_id, nouvelle_ville): ...
+    def update_customer(self, customer_id, new_city): ...
 
     @abstractmethod
-    def ajouter_commande(self, client_id, commande): ...
+    def add_order(self, customer_id, order): ...
 
-    # --- mesures ---------------------------------------------------------------
+    # --- measurements ----------------------------------------------------------
     collections: tuple = ()
 
-    def stats_stockage(self) -> dict:
-        """Taille des données et des index, par collection et au total (en octets)."""
+    def storage_stats(self) -> dict:
+        """Data and index size, per collection and in total (in bytes)."""
         res, total = {}, {"size": 0, "storageSize": 0, "totalIndexSize": 0, "count": 0}
-        for nom in self.collections:
-            s = self.db.command("collStats", nom)
-            res[nom] = {k: s.get(k, 0) for k in total}
+        for name in self.collections:
+            s = self.db.command("collStats", name)
+            res[name] = {k: s.get(k, 0) for k in total}
             for k in total:
-                total[k] += res[nom][k]
+                total[k] += res[name][k]
         res["total"] = total
         return res
 
-    def reinitialiser_compteur(self):
-        self.nb_requetes = 0
+    def reset_counter(self):
+        self.n_queries = 0
 
 
-class FauxModele(Modele):
-    """Modèle qui ne fait rien : permet à P2 de coder le runner sans base."""
-    nom = "faux"
+class FakeModel(Model):
+    """Model that does nothing: lets P2 write the runner without a database."""
+    name = "fake"
 
     def __init__(self, db=None):
         super().__init__(db)
 
-    def charger(self, clients, commandes, taille_lot=1000): pass
-    def creer_index(self): pass
+    def load(self, customers, orders, batch_size=1000): pass
+    def create_indexes(self): pass
 
     def _op(self):
-        self.nb_requetes += 1
+        self.n_queries += 1
         return None
 
-    def lire_client(self, client_id): return self._op()
-    def lire_commandes_client(self, client_id): return self._op()
-    def lire_commande(self, commande_id): return self._op()
-    def modifier_commande(self, commande_id, nouveau_statut): return self._op()
-    def modifier_client(self, client_id, nouvelle_ville): return self._op()
-    def ajouter_commande(self, client_id, commande): return self._op()
-    def stats_stockage(self): return {"total": {"size": 0, "storageSize": 0, "totalIndexSize": 0, "count": 0}}
+    def get_customer(self, customer_id): return self._op()
+    def get_customer_orders(self, customer_id): return self._op()
+    def get_order(self, order_id): return self._op()
+    def update_order(self, order_id, new_status): return self._op()
+    def update_customer(self, customer_id, new_city): return self._op()
+    def add_order(self, customer_id, order): return self._op()
+    def storage_stats(self): return {"total": {"size": 0, "storageSize": 0, "totalIndexSize": 0, "count": 0}}

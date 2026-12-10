@@ -1,9 +1,9 @@
-"""Le sujet exige que les modèles représentent les mêmes informations et permettent
-les mêmes opérations. Ces tests le vérifient sur 100 identifiants tirés au hasard,
-avant ET après une série d'écritures identiques.
+"""The assignment requires the models to represent the same information and support
+the same operations. These tests check it on 100 randomly drawn ids, before AND after
+a series of identical writes.
 
-    pytest tests/                                         # base simulée (mongomock)
-    MONGO_URI=mongodb://localhost:27017 pytest tests/     # vrai MongoDB (Docker)
+    uv run pytest tests/                                         # simulated database (mongomock)
+    MONGO_URI=mongodb://localhost:27017 uv run pytest tests/     # real MongoDB (Docker)
 """
 import os
 import random
@@ -14,13 +14,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
-from generate import generer  # noqa: E402
-from models import FauxModele, ModeleEmbedding, ModeleReferencing  # noqa: E402
+from generate import generate  # noqa: E402
+from models import EmbeddingModel, FakeModel, HybridModel, ReferencingModel  # noqa: E402
 
-N_CLIENTS, CARDINALITE, N_TIRAGES = 300, 5, 100
+N_CUSTOMERS, CARDINALITY, N_SAMPLES = 300, 5, 100
 
 
-def ouvrir_client():
+def open_client():
     uri = os.environ.get("MONGO_URI")
     if uri:
         from pymongo import MongoClient
@@ -30,83 +30,93 @@ def ouvrir_client():
 
 
 @pytest.fixture(scope="module")
-def modeles():
-    clients, commandes = generer(N_CLIENTS, CARDINALITE, seed=42)
-    mc, reel = ouvrir_client()
-    emb = ModeleEmbedding(mc["test_nosql_embedding"])
-    ref = ModeleReferencing(mc["test_nosql_referencing"])
-    emb.charger(clients, commandes)
-    ref.charger(clients, commandes)
-    yield emb, ref, clients, commandes, reel
-    if reel:
-        mc.drop_database("test_nosql_embedding")
-        mc.drop_database("test_nosql_referencing")
+def models():
+    customers, orders = generate(N_CUSTOMERS, CARDINALITY, seed=42)
+    mc, real = open_client()
+    emb = EmbeddingModel(mc["test_nosql_embedding"])
+    ref = ReferencingModel(mc["test_nosql_referencing"])
+    hyb = HybridModel(mc["test_nosql_hybrid"])
+    emb.load(customers, orders)
+    ref.load(customers, orders)
+    hyb.load(customers, orders)
+    yield emb, ref, hyb, customers, orders, real
+    if real:
+        for name in ("embedding", "referencing", "hybrid"):
+            mc.drop_database(f"test_nosql_{name}")
 
 
-def comparer_lectures(emb, ref, clients, commandes, rng):
-    for cid in rng.sample([c["_id"] for c in clients], N_TIRAGES):
-        assert emb.lire_client(cid) == ref.lire_client(cid)
-        assert emb.lire_commandes_client(cid) == ref.lire_commandes_client(cid)
-        assert emb.lire_client_avec_commandes(cid) == ref.lire_client_avec_commandes(cid)
-    for oid in rng.sample([c["_id"] for c in commandes], N_TIRAGES):
-        a, b = emb.lire_commande(oid), ref.lire_commande(oid)
-        assert a is not None and a == b
+def all_equal(values):
+    return all(v == values[0] for v in values[1:])
 
 
-def test_meme_nombre_de_documents(modeles):
-    emb, ref, clients, commandes, _ = modeles
-    assert emb.clients.count_documents({}) == len(clients)
-    assert ref.clients.count_documents({}) == len(clients)
-    assert ref.commandes.count_documents({}) == len(commandes)
-    n_embarquees = sum(len(d["commandes"]) for d in emb.clients.find({}, {"commandes._id": 1}))
-    assert n_embarquees == len(commandes)
+def compare_reads(models, customers, orders, rng):
+    for cid in rng.sample([c["_id"] for c in customers], N_SAMPLES):
+        assert all_equal([m.get_customer(cid) for m in models])
+        assert all_equal([m.get_customer_orders(cid) for m in models])
+        assert all_equal([m.get_customer_with_orders(cid) for m in models])
+    for oid in rng.sample([o["_id"] for o in orders], N_SAMPLES):
+        found = [m.get_order(oid) for m in models]
+        assert found[0] is not None and all_equal(found)
 
 
-def test_lectures_identiques(modeles):
-    emb, ref, clients, commandes, _ = modeles
-    comparer_lectures(emb, ref, clients, commandes, random.Random(1))
+def test_same_document_count(models):
+    emb, ref, hyb, customers, orders, _ = models
+    assert emb.customers.count_documents({}) == len(customers)
+    assert ref.customers.count_documents({}) == len(customers)
+    assert ref.orders.count_documents({}) == len(orders)
+    n_embedded = sum(len(d["orders"]) for d in emb.customers.find({}, {"orders._id": 1}))
+    assert n_embedded == len(orders)
+    assert hyb.customers.count_documents({}) == len(customers)
+    assert hyb.orders.count_documents({}) == len(orders)
 
 
-def test_ecritures_identiques(modeles):
-    emb, ref, clients, commandes, _ = modeles
+def test_identical_reads(models):
+    emb, ref, hyb, customers, orders, _ = models
+    compare_reads((emb, ref, hyb), customers, orders, random.Random(1))
+
+
+def test_identical_writes(models):
+    emb, ref, hyb, customers, orders, _ = models
+    trio = (emb, ref, hyb)
     rng = random.Random(2)
-    ids_clients = [c["_id"] for c in clients]
-    ids_commandes = [c["_id"] for c in commandes]
-    prochain_id = max(ids_commandes) + 1
-    for _ in range(N_TIRAGES):
-        oid, statut = rng.choice(ids_commandes), rng.choice(["payee", "livree", "annulee"])
-        assert emb.modifier_commande(oid, statut) == ref.modifier_commande(oid, statut)
-        cid, ville = rng.choice(ids_clients), f"Ville-{rng.randint(1, 10**6)}"
-        assert emb.modifier_client(cid, ville) == ref.modifier_client(cid, ville) == 1
-        nouvelle = {"_id": prochain_id, "date": "2026-12-07T10:00:00", "statut": "en_attente",
-                    "montant": 10.0, "articles": []}
-        emb.ajouter_commande(cid, dict(nouvelle))
-        ref.ajouter_commande(cid, dict(nouvelle))
-        assert emb.lire_commande(prochain_id) == ref.lire_commande(prochain_id)
-        prochain_id += 1
-    # Après les écritures, les deux modèles doivent toujours renvoyer la même chose.
-    comparer_lectures(emb, ref, clients, commandes, random.Random(3))
+    customer_ids = [c["_id"] for c in customers]
+    order_ids = [o["_id"] for o in orders]
+    next_id = max(order_ids) + 1
+    for _ in range(N_SAMPLES):
+        oid, status = rng.choice(order_ids), rng.choice(["paid", "delivered", "cancelled"])
+        assert all_equal([m.update_order(oid, status) for m in trio])
+        cid, city = rng.choice(customer_ids), f"City-{rng.randint(1, 10**6)}"
+        assert [m.update_customer(cid, city) for m in trio] == [1, 1, 1]
+        new_order = {"_id": next_id, "date": "2026-12-07T10:00:00", "status": "pending",
+                     "amount": 10.0, "items": []}
+        for m in trio:
+            m.add_order(cid, dict(new_order))
+        assert all_equal([m.get_order(next_id) for m in trio])
+        assert hyb.get_recent_orders(cid)[-1]["_id"] == next_id
+        next_id += 1
+    # After the writes, both models must still return the same thing.
+    compare_reads(trio, customers, orders, random.Random(3))
 
 
-def test_nombre_de_requetes(modeles):
-    emb, ref, clients, _, _ = modeles
-    cid = clients[0]["_id"]
-    emb.reinitialiser_compteur(); ref.reinitialiser_compteur()
-    emb.lire_client_avec_commandes(cid)
-    ref.lire_client_avec_commandes(cid)
-    assert (emb.nb_requetes, ref.nb_requetes) == (1, 2)
+def test_query_count(models):
+    emb, ref, _, customers, _, _ = models
+    cid = customers[0]["_id"]
+    emb.reset_counter(); ref.reset_counter()
+    emb.get_customer_with_orders(cid)
+    ref.get_customer_with_orders(cid)
+    assert (emb.n_queries, ref.n_queries) == (1, 2)
 
 
-def test_stats_stockage(modeles):
-    emb, ref, _, _, reel = modeles
-    if not reel:
-        pytest.skip("collStats n'existe pas dans mongomock : lancer avec MONGO_URI")
-    for m in (emb, ref):
-        s = m.stats_stockage()["total"]
+def test_storage_stats(models):
+    emb, ref, hyb, _, _, real = models
+    if not real:
+        pytest.skip("collStats does not exist in mongomock: run with MONGO_URI")
+    for m in (emb, ref, hyb):
+        s = m.storage_stats()["total"]
         assert s["size"] > 0 and s["count"] > 0
 
 
-def test_faux_modele():
-    f = FauxModele()
-    f.lire_client(1); f.modifier_commande(1, "payee")
-    assert f.nb_requetes == 2
+def test_fake_model():
+    f = FakeModel()
+    f.get_customer(1); f.update_order(1, "paid")
+    assert f.n_queries == 2

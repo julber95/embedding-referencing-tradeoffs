@@ -1,20 +1,19 @@
-"""Générateur de données clients / commandes pour le projet embedding vs referencing.
+"""Customer / order data generator for the embedding vs referencing project.
 
-Usage :
-    python data/generate.py --n-clients 100000 --cardinalite 5   --seed 42
-    python data/generate.py --n-clients 10000  --cardinalite 50  --seed 42
-    python data/generate.py --n-clients 1000   --cardinalite 500 --seed 42
+Usage:
+    uv run python data/generate.py --n-customers 100000 --cardinality 5   --seed 42
+    uv run python data/generate.py --n-customers 10000  --cardinality 50  --seed 42
+    uv run python data/generate.py --n-customers 1000   --cardinality 500 --seed 42
 
-Avec ces réglages, chaque jeu contient environ 500 000 commandes (~380 Mo de JSONL) :
-seule la répartition des commandes entre clients change d'un jeu à l'autre.
+With these settings, each dataset holds about 500,000 orders (~380 MB of JSONL):
+only the distribution of orders across customers changes from one dataset to another.
 
-Sortie (JSON Lines, une ligne = un document) :
-    data/out/card<C>/clients.jsonl
-    data/out/card<C>/commandes.jsonl
-    data/out/card<C>/meta.json      (paramètres + statistiques)
+Output (JSON Lines, one line = one document):
+    data/out/card<C>/customers.jsonl
+    data/out/card<C>/orders.jsonl
+    data/out/card<C>/meta.json      (parameters + statistics)
 
-Les données sont identiques pour une même seed : les deux modèles chargent exactement
-les mêmes fichiers.
+The data is identical for a given seed: both models load exactly the same files.
 """
 import argparse
 import json
@@ -24,108 +23,108 @@ from pathlib import Path
 
 from faker import Faker
 
-STATUTS = ["en_attente", "payee", "expediee", "livree", "annulee"]
-N_PRODUITS = 200
-DATE_DEBUT = datetime(2022, 1, 1)
-DATE_FIN = datetime(2026, 11, 30)
+STATUSES = ["pending", "paid", "shipped", "delivered", "cancelled"]
+N_PRODUCTS = 200
+START_DATE = datetime(2022, 1, 1)
+END_DATE = datetime(2026, 11, 30)
 
 
-def generer_produits(rng: random.Random, fake: Faker):
-    produits = []
-    for i in range(1, N_PRODUITS + 1):
-        produits.append({
-            "produit_id": i,
-            "nom": fake.unique.catch_phrase()[:40],
-            "prix": round(rng.uniform(2, 300), 2),
+def generate_products(rng: random.Random, fake: Faker):
+    products = []
+    for i in range(1, N_PRODUCTS + 1):
+        products.append({
+            "product_id": i,
+            "name": fake.unique.catch_phrase()[:40],
+            "price": round(rng.uniform(2, 300), 2),
         })
-    return produits
+    return products
 
 
-def date_aleatoire(rng: random.Random, debut: datetime, fin: datetime) -> datetime:
-    secondes = int((fin - debut).total_seconds())
-    return debut + timedelta(seconds=rng.randint(0, secondes))
+def random_date(rng: random.Random, start: datetime, end: datetime) -> datetime:
+    seconds = int((end - start).total_seconds())
+    return start + timedelta(seconds=rng.randint(0, seconds))
 
 
-def generer(n_clients: int, cardinalite: int, seed: int = 42):
-    """Renvoie (clients, commandes). Le nombre de commandes par client suit une loi
-    uniforme sur [1, 2*cardinalite - 1] : moyenne = cardinalite."""
+def generate(n_customers: int, cardinality: int, seed: int = 42):
+    """Return (customers, orders). The number of orders per customer is uniformly
+    distributed over [1, 2*cardinality - 1]: mean = cardinality."""
     rng = random.Random(seed)
     fake = Faker("fr_FR")
     fake.seed_instance(seed)
-    produits = generer_produits(rng, fake)
+    products = generate_products(rng, fake)
 
-    clients, commandes = [], []
-    commande_id = 1
-    for client_id in range(1, n_clients + 1):
-        inscription = date_aleatoire(rng, DATE_DEBUT, DATE_FIN - timedelta(days=30))
-        clients.append({
-            "_id": client_id,
-            "nom": fake.name(),
+    customers, orders = [], []
+    order_id = 1
+    for customer_id in range(1, n_customers + 1):
+        signup = random_date(rng, START_DATE, END_DATE - timedelta(days=30))
+        customers.append({
+            "_id": customer_id,
+            "name": fake.name(),
             "email": fake.email(),
-            "ville": fake.city(),
-            "date_inscription": inscription.isoformat(),
+            "city": fake.city(),
+            "signup_date": signup.isoformat(),
         })
-        nb = rng.randint(1, 2 * cardinalite - 1)
-        dates = sorted(date_aleatoire(rng, inscription, DATE_FIN) for _ in range(nb))
+        n = rng.randint(1, 2 * cardinality - 1)
+        dates = sorted(random_date(rng, signup, END_DATE) for _ in range(n))
         for d in dates:
-            articles = []
-            for p in rng.sample(produits, rng.randint(2, 10)):
-                articles.append({
-                    "produit_id": p["produit_id"],
-                    "nom": p["nom"],
-                    "quantite": rng.randint(1, 5),
-                    "prix_unitaire": p["prix"],
+            items = []
+            for p in rng.sample(products, rng.randint(2, 10)):
+                items.append({
+                    "product_id": p["product_id"],
+                    "name": p["name"],
+                    "quantity": rng.randint(1, 5),
+                    "unit_price": p["price"],
                 })
-            commandes.append({
-                "_id": commande_id,
-                "client_id": client_id,
+            orders.append({
+                "_id": order_id,
+                "customer_id": customer_id,
                 "date": d.isoformat(),
-                "statut": rng.choice(STATUTS),
-                "montant": round(sum(a["quantite"] * a["prix_unitaire"] for a in articles), 2),
-                "articles": articles,
+                "status": rng.choice(STATUSES),
+                "amount": round(sum(i["quantity"] * i["unit_price"] for i in items), 2),
+                "items": items,
             })
-            commande_id += 1
-    return clients, commandes
+            order_id += 1
+    return customers, orders
 
 
-def ecrire_jsonl(chemin: Path, docs):
-    with chemin.open("w", encoding="utf-8") as f:
+def write_jsonl(path: Path, docs):
+    with path.open("w", encoding="utf-8") as f:
         for d in docs:
             f.write(json.dumps(d, ensure_ascii=False) + "\n")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--n-clients", type=int, default=100_000)
-    p.add_argument("--cardinalite", type=int, default=5,
-                   help="nombre moyen de commandes par client (5, 50 ou 500 dans le protocole)")
+    p.add_argument("--n-customers", type=int, default=100_000)
+    p.add_argument("--cardinality", type=int, default=5,
+                   help="mean number of orders per customer (5, 50 or 500 in the protocol)")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
     args = p.parse_args()
 
-    clients, commandes = generer(args.n_clients, args.cardinalite, args.seed)
-    dossier = args.out / f"card{args.cardinalite}"
-    dossier.mkdir(parents=True, exist_ok=True)
-    ecrire_jsonl(dossier / "clients.jsonl", clients)
-    ecrire_jsonl(dossier / "commandes.jsonl", commandes)
+    customers, orders = generate(args.n_customers, args.cardinality, args.seed)
+    folder = args.out / f"card{args.cardinality}"
+    folder.mkdir(parents=True, exist_ok=True)
+    write_jsonl(folder / "customers.jsonl", customers)
+    write_jsonl(folder / "orders.jsonl", orders)
 
-    taille = sum(f.stat().st_size for f in dossier.glob("*.jsonl"))
-    par_client = {}
-    for c in commandes:
-        par_client[c["client_id"]] = par_client.get(c["client_id"], 0) + 1
+    size = sum(f.stat().st_size for f in folder.glob("*.jsonl"))
+    per_customer = {}
+    for o in orders:
+        per_customer[o["customer_id"]] = per_customer.get(o["customer_id"], 0) + 1
     meta = {
-        "n_clients": args.n_clients,
-        "cardinalite_cible": args.cardinalite,
+        "n_customers": args.n_customers,
+        "target_cardinality": args.cardinality,
         "seed": args.seed,
-        "n_commandes": len(commandes),
-        "commandes_par_client_moyenne": round(len(commandes) / len(clients), 2),
-        "commandes_par_client_max": max(par_client.values()),
-        "taille_jsonl_mo": round(taille / 1e6, 1),
+        "n_orders": len(orders),
+        "orders_per_customer_mean": round(len(orders) / len(customers), 2),
+        "orders_per_customer_max": max(per_customer.values()),
+        "jsonl_size_mb": round(size / 1e6, 1),
     }
-    (dossier / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    (folder / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     print(json.dumps(meta, indent=2, ensure_ascii=False))
-    if taille > 1.5e9:
-        print("Attention : plus de 1,5 Go de données, réduire --n-clients pour tenir en mémoire.")
+    if size > 1.5e9:
+        print("Warning: more than 1.5 GB of data, reduce --n-customers to fit in memory.")
 
 
 if __name__ == "__main__":

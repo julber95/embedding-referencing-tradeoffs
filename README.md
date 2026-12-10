@@ -3,11 +3,11 @@
 ## Mise en route
 
 ```bash
-pip install -r requirements.txt
+uv sync
 docker compose up -d                 # MongoDB 7, 4 Go de mémoire
 bash scripts/generate_all.sh         # 3 jeux de données (cardinalité 5, 50, 500)
-python scripts/load.py --cardinalite 50
-MONGO_URI=mongodb://localhost:27017 pytest tests/
+uv run python scripts/load.py --cardinality 50
+MONGO_URI=mongodb://localhost:27017 uv run pytest tests/
 ```
 
 ## Partie P1 – Données et modèles
@@ -16,9 +16,9 @@ MONGO_URI=mongodb://localhost:27017 pytest tests/
 
 | Entité | Champs |
 | --- | --- |
-| Client | `_id`, `nom`, `email`, `ville`, `date_inscription` |
-| Commande | `_id`, `client_id`, `date`, `statut`, `montant`, `articles[]` |
-| Article (dans une commande) | `produit_id`, `nom`, `quantite`, `prix_unitaire` |
+| Client | `_id`, `name`, `email`, `city`, `signup_date` |
+| Commande | `_id`, `customer_id`, `date`, `status`, `amount`, `items[]` |
+| Article (dans une commande) | `product_id`, `name`, `quantity`, `unit_price` |
 
 - Relation 1 client → N commandes. Le nombre de commandes par client suit une loi uniforme
   sur [1, 2C − 1], de moyenne C (la cardinalité).
@@ -34,32 +34,32 @@ MONGO_URI=mongodb://localhost:27017 pytest tests/
 
 | | Embedding | Referencing |
 | --- | --- | --- |
-| Collections | `clients` (commandes dans un tableau) | `clients`, `commandes` |
-| Index | `commandes._id` | `{client_id: 1, _id: 1}` |
+| Collections | `customers` (commandes dans le tableau `orders`) | `customers`, `orders` |
+| Index | `orders._id` | `{customer_id: 1, _id: 1}` |
 | Lire un client | 1 requête, projection sans les commandes | 1 requête |
 | Lire les commandes d'un client | 1 requête | 1 requête (index composé) |
 | Fiche client + commandes | 1 requête | 2 requêtes |
 | Lire une commande | 1 requête, projection `$elemMatch` | 1 requête |
-| Modifier une commande | `$set` sur `commandes.$.statut` | `$set` sur la commande |
+| Modifier une commande | `$set` sur `orders.$.status` | `$set` sur la commande |
 | Ajouter une commande | `$push` : le document client grossit | `insert_one` |
 
 Toutes les méthodes renvoient les **mêmes structures** dans les deux modèles (contrat 1,
-voir `models/base.py`). Chaque modèle compte ses requêtes dans `nb_requetes`.
-`FauxModele` permet de développer le runner sans base.
+voir `models/base.py`). Chaque modèle compte ses requêtes dans `n_queries`.
+`FakeModel` permet de développer le runner sans base.
 
 ```python
 from pymongo import MongoClient
-from models import ModeleEmbedding
-m = ModeleEmbedding(MongoClient()["nosql_embedding_card50"])
-m.lire_commandes_client(42)
-m.stats_stockage()   # size, storageSize, totalIndexSize, count
+from models import EmbeddingModel
+m = EmbeddingModel(MongoClient()["nosql_embedding_card50"])
+m.get_customer_orders(42)
+m.storage_stats()   # size, storageSize, totalIndexSize, count
 ```
 
 ### Tests (`tests/test_equivalence.py`)
 
 Sur 100 identifiants tirés au hasard, avant et après 100 séries d'écritures identiques,
 les deux modèles doivent renvoyer exactement les mêmes données. Sans `MONGO_URI`, les tests
-tournent sur une base simulée (mongomock) ; le test de `stats_stockage` demande un vrai MongoDB.
+tournent sur une base simulée (mongomock) ; le test de `storage_stats` demande un vrai MongoDB.
 
 ### Reste à faire
 

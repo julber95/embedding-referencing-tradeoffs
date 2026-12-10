@@ -1,76 +1,76 @@
-"""Modèle REFERENCING : clients et commandes dans deux collections, reliées par client_id.
+"""REFERENCING model: customers and orders in two collections, linked by customer_id.
 
-Collection `clients`   : {"_id": 1, "nom": "...", "email": "...", "ville": "...", "date_inscription": Date}
-Collection `commandes` : {"_id": 101, "client_id": 1, "date": Date, "statut": "...", "montant": 45.0, "articles": [...]}
+Collection `customers`: {"_id": 1, "name": "...", "email": "...", "city": "...", "signup_date": Date}
+Collection `orders`:    {"_id": 101, "customer_id": 1, "date": Date, "status": "...", "amount": 45.0, "items": [...]}
 """
 from pymongo import ASCENDING
 
-from .base import Modele, convertir_dates
+from .base import Model, convert_dates
 
 
-class ModeleReferencing(Modele):
-    nom = "referencing"
-    collections = ("clients", "commandes")
+class ReferencingModel(Model):
+    name = "referencing"
+    collections = ("customers", "orders")
 
     def __init__(self, db):
         super().__init__(db)
-        self.clients = db["clients"]
-        self.commandes = db["commandes"]
+        self.customers = db["customers"]
+        self.orders = db["orders"]
 
-    # --- mise en place -------------------------------------------------------
-    def charger(self, clients, commandes, taille_lot=1000):
-        self.clients.drop()
-        self.commandes.drop()
-        for coll, docs in ((self.clients, clients), (self.commandes, commandes)):
-            lot = []
+    # --- setup ---------------------------------------------------------------
+    def load(self, customers, orders, batch_size=1000):
+        self.customers.drop()
+        self.orders.drop()
+        for coll, docs in ((self.customers, customers), (self.orders, orders)):
+            batch = []
             for d in docs:
-                lot.append(convertir_dates(dict(d)))
-                if len(lot) >= taille_lot:
-                    coll.insert_many(lot, ordered=False)
-                    lot = []
-            if lot:
-                coll.insert_many(lot, ordered=False)
-        self.creer_index()
+                batch.append(convert_dates(dict(d)))
+                if len(batch) >= batch_size:
+                    coll.insert_many(batch, ordered=False)
+                    batch = []
+            if batch:
+                coll.insert_many(batch, ordered=False)
+        self.create_indexes()
 
-    def creer_index(self):
-        # Index composé : retrouve les commandes d'un client ET les renvoie triées par _id.
-        self.commandes.create_index([("client_id", ASCENDING), ("_id", ASCENDING)])
+    def create_indexes(self):
+        # Compound index: finds a customer's orders AND returns them sorted by _id.
+        self.orders.create_index([("customer_id", ASCENDING), ("_id", ASCENDING)])
 
-    # --- lectures ------------------------------------------------------------
-    def lire_client(self, client_id):
-        self.nb_requetes += 1
-        return self.clients.find_one({"_id": client_id})
+    # --- reads ---------------------------------------------------------------
+    def get_customer(self, customer_id):
+        self.n_queries += 1
+        return self.customers.find_one({"_id": customer_id})
 
-    def lire_commandes_client(self, client_id):
-        self.nb_requetes += 1
-        return list(self.commandes.find({"client_id": client_id}).sort("_id", ASCENDING))
+    def get_customer_orders(self, customer_id):
+        self.n_queries += 1
+        return list(self.orders.find({"customer_id": customer_id}).sort("_id", ASCENDING))
 
-    def lire_commande(self, commande_id):
-        self.nb_requetes += 1
-        return self.commandes.find_one({"_id": commande_id})
+    def get_order(self, order_id):
+        self.n_queries += 1
+        return self.orders.find_one({"_id": order_id})
 
-    def lire_client_avec_commandes(self, client_id):
-        """Opération « fiche client + commandes » : 2 requêtes en referencing
-        (on pourrait aussi faire un seul $lookup)."""
-        client = self.lire_client(client_id)
-        if client is not None:
-            client["commandes"] = self.lire_commandes_client(client_id)
-        return client
+    def get_customer_with_orders(self, customer_id):
+        """"Customer profile + orders" operation: 2 queries with referencing
+        (a single $lookup would also work)."""
+        customer = self.get_customer(customer_id)
+        if customer is not None:
+            customer["orders"] = self.get_customer_orders(customer_id)
+        return customer
 
-    # --- écritures -----------------------------------------------------------
-    def modifier_commande(self, commande_id, nouveau_statut):
-        self.nb_requetes += 1
-        r = self.commandes.update_one({"_id": commande_id}, {"$set": {"statut": nouveau_statut}})
+    # --- writes --------------------------------------------------------------
+    def update_order(self, order_id, new_status):
+        self.n_queries += 1
+        r = self.orders.update_one({"_id": order_id}, {"$set": {"status": new_status}})
         return r.modified_count
 
-    def modifier_client(self, client_id, nouvelle_ville):
-        self.nb_requetes += 1
-        r = self.clients.update_one({"_id": client_id}, {"$set": {"ville": nouvelle_ville}})
+    def update_customer(self, customer_id, new_city):
+        self.n_queries += 1
+        r = self.customers.update_one({"_id": customer_id}, {"$set": {"city": new_city}})
         return r.modified_count
 
-    def ajouter_commande(self, client_id, commande):
-        self.nb_requetes += 1
-        c = convertir_dates(dict(commande))
-        c["client_id"] = client_id
-        self.commandes.insert_one(c)
+    def add_order(self, customer_id, order):
+        self.n_queries += 1
+        o = convert_dates(dict(order))
+        o["customer_id"] = customer_id
+        self.orders.insert_one(o)
         return 1
