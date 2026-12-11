@@ -48,6 +48,10 @@ class Model(ABC):
     def get_order(self, order_id): ...
 
     @abstractmethod
+    def get_customer_with_orders(self, customer_id):
+        """The customer with all its orders in an "orders" list (None if unknown)."""
+
+    @abstractmethod
     def update_order(self, order_id, new_status): ...
 
     @abstractmethod
@@ -91,6 +95,7 @@ class FakeModel(Model):
     def get_customer(self, customer_id): return self._op()
     def get_customer_orders(self, customer_id): return self._op()
     def get_order(self, order_id): return self._op()
+    def get_customer_with_orders(self, customer_id): return self._op()
     def update_order(self, order_id, new_status): return self._op()
     def update_customer(self, customer_id, new_city): return self._op()
     def add_order(self, customer_id, order): return self._op()

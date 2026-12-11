@@ -120,3 +120,12 @@ def test_fake_model():
     f = FakeModel()
     f.get_customer(1); f.update_order(1, "paid")
     assert f.n_queries == 2
+
+
+def test_fake_model_supports_every_operation():
+    """The runner is developed against FakeModel: it must expose all 7 operations."""
+    m = FakeModel()
+    m.get_customer(1); m.get_customer_orders(1); m.get_order(1)
+    m.get_customer_with_orders(1)
+    m.update_order(1, "paid"); m.update_customer(1, "Lyon"); m.add_order(1, {})
+    assert m.n_queries == 7
