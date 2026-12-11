@@ -97,3 +97,13 @@ def test_every_write_is_effective_on_all_models(data, workloads):
             result = getattr(m, op.name)(*op.args)
             if op.name not in READS:
                 assert result == 1, (cls.name, op)
+
+
+def test_write_only_workload_needs_zero_warmup(data, workloads):
+    """E.g. calibrating update_order alone (P3): allowed with warmup = 0, refused otherwise."""
+    _, _, index = data
+    ops = {op: 0.0 for op in workloads["crm"].operations} | {"update_order": 1.0}
+    w = replace(workloads["crm"], name="only_w1", operations=ops, n_operations=100)
+    assert build_sequence(replace(w, warmup=0), 42, index).warmup == []
+    with pytest.raises(ValueError, match="no reads"):
+        build_sequence(w, 42, index)
