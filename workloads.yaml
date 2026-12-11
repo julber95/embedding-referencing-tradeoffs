@@ -1,0 +1,67 @@
+# Workloads of the protocol (contract 2). Keys are the method names of contract 1.
+# Frequencies are fractions (0.10 = 10 %) and must add up to 1 in every workload.
+# The two trajectories are described here and expanded by bench/workloads.py:
+#     uv run python -m bench.workloads      # prints every expanded workload
+
+defaults:
+  n_operations: 10000     # measured operations per run
+  warmup: 500             # unmeasured operations before the run (reads only)
+  seeds: [42, 43, 44, 45, 46]   # one seed per repetition
+
+# The 5 application scenarios (article, table "Fréquences des opérations").
+scenarios:
+  crm:
+    get_customer: 0.10
+    get_customer_orders: 0.25
+    get_order: 0.10
+    get_customer_with_orders: 0.40
+    update_order: 0.10
+    update_customer: 0.03
+    add_order: 0.02
+  consultation:
+    get_customer: 0.15
+    get_customer_orders: 0.20
+    get_order: 0.35
+    get_customer_with_orders: 0.15
+    update_order: 0.10
+    update_customer: 0.03
+    add_order: 0.02
+  mixed:
+    get_customer: 0.15
+    get_customer_orders: 0.15
+    get_order: 0.15
+    get_customer_with_orders: 0.15
+    update_order: 0.25
+    update_customer: 0.05
+    add_order: 0.10
+  logistics:
+    get_customer: 0.05
+    get_customer_orders: 0.10
+    get_order: 0.20
+    get_customer_with_orders: 0.05
+    update_order: 0.45
+    update_customer: 0.05
+    add_order: 0.10
+  transactional:
+    get_customer: 0.05
+    get_customer_orders: 0.05
+    get_order: 0.10
+    get_customer_with_orders: 0.05
+    update_order: 0.25
+    update_customer: 0.05
+    add_order: 0.45
+
+trajectories:
+  # Trajectory A: share of writes from 15 % to 75 % in steps of 6 points, starting
+  # from CRM. Each read keeps its share among reads, each write its share among writes.
+  A:
+    kind: write_share
+    base: crm
+    write_pct: {start: 15, stop: 75, step: 6}
+  # Trajectory B: 11 regular steps from CRM to Consultation (linear interpolation).
+  # Writes are identical in both scenarios, so reads stay at 85 %.
+  B:
+    kind: interpolate
+    from: crm
+    to: consultation
+    steps: 11
