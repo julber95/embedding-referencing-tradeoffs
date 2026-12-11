@@ -151,6 +151,8 @@ def build_sequence(workload: Workload, seed: int, index: DatasetIndex) -> Sequen
             raise ValueError(f"unknown operation {name!r}")
 
     # --- warm-up: reads only, separate random stream --------------------------
+    if workload.warmup == 0:
+        return Sequence(warmup=[], measured=measured)
     reads = {op: workload.operations[op] for op in READS}
     total = sum(reads.values())
     if total == 0:
