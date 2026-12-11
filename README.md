@@ -32,20 +32,21 @@ MONGO_URI=mongodb://localhost:27017 uv run pytest tests/
 
 ### Modèles (`models/`)
 
-| | Embedding | Referencing |
-| --- | --- | --- |
-| Collections | `customers` (commandes dans le tableau `orders`) | `customers`, `orders` |
-| Index | `orders._id` | `{customer_id: 1, _id: 1}` |
-| Lire un client | 1 requête, projection sans les commandes | 1 requête |
-| Lire les commandes d'un client | 1 requête | 1 requête (index composé) |
-| Fiche client + commandes | 1 requête | 2 requêtes |
-| Lire une commande | 1 requête, projection `$elemMatch` | 1 requête |
-| Modifier une commande | `$set` sur `orders.$.status` | `$set` sur la commande |
-| Ajouter une commande | `$push` : le document client grossit | `insert_one` |
+| | Embedding | Referencing | Hybride (subset pattern) |
+| --- | --- | --- | --- |
+| Collections | `customers` (commandes dans le tableau `orders`) | `customers`, `orders` | `customers` (+ `recent_orders`, `n_orders`), `orders` |
+| Index | `orders._id` | `{customer_id: 1, _id: 1}` | `{customer_id: 1, _id: 1}` |
+| Lire un client | 1 requête, projection sans les commandes | 1 requête | 1 requête, projection sans le subset |
+| Lire les commandes d'un client | 1 requête | 1 requête (index composé) | 1 requête sur `orders` |
+| Fiche client + commandes | 1 requête | 2 requêtes | 1 requête si le client a ≤ K commandes, sinon 2 |
+| Lire une commande | 1 requête, projection `$elemMatch` | 1 requête | 1 requête sur `orders` |
+| Modifier une commande | `$set` sur `orders.$.status` | `$set` sur la commande | 2 écritures : `orders` puis la copie |
+| Ajouter une commande | `$push` : le document client grossit | `insert_one` | 3 requêtes : vérification, `insert_one`, `$push` borné à K |
 
-Toutes les méthodes renvoient les **mêmes structures** dans les deux modèles (contrat 1,
+Toutes les méthodes renvoient les **mêmes structures** dans les trois modèles (contrat 1,
 voir `models/base.py`). Chaque modèle compte ses requêtes dans `n_queries`.
-`FakeModel` permet de développer le runner sans base.
+L'hybride garde les K = 5 dernières commandes dans le client (`subset_size`), et toutes
+les commandes dans `orders`. `FakeModel` permet de développer le runner sans base.
 
 ```python
 from pymongo import MongoClient
@@ -58,11 +59,22 @@ m.storage_stats()   # size, storageSize, totalIndexSize, count
 ### Tests (`tests/test_equivalence.py`)
 
 Sur 100 identifiants tirés au hasard, avant et après 100 séries d'écritures identiques,
-les deux modèles doivent renvoyer exactement les mêmes données. Sans `MONGO_URI`, les tests
+les trois modèles doivent renvoyer exactement les mêmes données. Sans `MONGO_URI`, les tests
 tournent sur une base simulée (mongomock) ; le test de `storage_stats` demande un vrai MongoDB.
+
+### Stockage et duplication (`scripts/storage_report.py`)
+
+```bash
+uv run python scripts/storage_report.py      # 3 modèles × cardinalités 5, 50, 500
+```
+
+Charge chaque jeu dans chaque modèle (sauf s'il est déjà chargé), puis écrit
+`results/storage.csv`, `results/storage.md` et `results/storage.tex` (tableau pour l'article).
+Duplication = octets des copies `recent_orders` / taille totale des données ; seul l'hybride duplique.
 
 ### Reste à faire
 
-- [ ] Lancer les tests contre le vrai MongoDB (`MONGO_URI=...`).
-- [ ] Modèle hybride (bonus) : *subset pattern*.
-- [ ] Tableau de taille et de duplication par modèle et par cardinalité, pour l'article.
+- [x] Lancer les tests contre le vrai MongoDB (`MONGO_URI=...`).
+- [x] Modèle hybride (bonus) : *subset pattern*.
+- [x] Tableau de taille et de duplication par modèle et par cardinalité, pour l'article.
+- [ ] Rédaction de la partie « données et modèles » de l'article.
