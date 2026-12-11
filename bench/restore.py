@@ -5,8 +5,9 @@ Each (model, cardinality) has two databases:
     nosql_<model>_card<C>       working copy, used by the runs
 restore() copies every collection of the reference into the working copy on the
 server side with $out (no data goes through Python), then recreates the model's
-indexes (a no-op when $out kept those of the existing collection). Every run
-therefore starts from the same documents with the same physical layout.
+indexes (a no-op when $out kept those of the existing collection), and forces a
+checkpoint (fsync) so that no write of the copy is still pending when the run starts.
+Every run therefore starts from the same documents with the same physical layout.
 
 The reference holds a marker document (collection _reference) with the metadata
 of the dataset it was loaded from; it is reloaded if that metadata changes.
@@ -78,6 +79,9 @@ def restore(client, model_name: str, cardinality: int, prefix: str = "nosql") ->
         found = model.db[coll].estimated_document_count()
         if found != expected:
             raise RuntimeError(f"restore of {target_name}.{coll}: {found} documents instead of {expected}")
+    # Force a checkpoint: the copied data is flushed to disk now, instead of in the
+    # background during the measured run (pilot: less variance, ~0.15 s per restore).
+    client.admin.command("fsync")
     return duration
 
 
