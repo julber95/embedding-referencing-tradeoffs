@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
 from generate import generate  # noqa: E402
 from models import EmbeddingModel, FakeModel, HybridModel, ReferencingModel  # noqa: E402
+from models.base import RECENT_ORDERS  # noqa: E402
 
 N_CUSTOMERS, CARDINALITY, N_SAMPLES = 300, 5, 100
 
@@ -54,6 +55,9 @@ def compare_reads(models, customers, orders, rng):
         assert all_equal([m.get_customer(cid) for m in models])
         assert all_equal([m.get_customer_orders(cid) for m in models])
         assert all_equal([m.get_customer_with_orders(cid) for m in models])
+        recent = [m.get_recent_orders(cid) for m in models]
+        assert all_equal(recent)
+        assert recent[0] == models[0].get_customer_orders(cid)[-RECENT_ORDERS:]
     for oid in rng.sample([o["_id"] for o in orders], N_SAMPLES):
         found = [m.get_order(oid) for m in models]
         assert found[0] is not None and all_equal(found)
@@ -107,6 +111,20 @@ def test_query_count(models):
     assert (emb.n_queries, ref.n_queries) == (1, 2)
 
 
+def test_recent_orders_query_count(models):
+    emb, ref, hyb, customers, _, _ = models
+    cid = customers[0]["_id"]
+    for m in (emb, ref, hyb):
+        m.reset_counter()
+        assert m.get_recent_orders(cid)
+        assert m.n_queries == 1
+
+
+def test_recent_orders_unknown_customer(models):
+    for m in models[:3]:
+        assert m.get_recent_orders(-1) == []
+
+
 def test_storage_stats(models):
     emb, ref, hyb, _, _, real = models
     if not real:
@@ -123,9 +141,27 @@ def test_fake_model():
 
 
 def test_fake_model_supports_every_operation():
-    """The runner is developed against FakeModel: it must expose all 7 operations."""
+    """The runner is developed against FakeModel: it must expose all 8 operations."""
     m = FakeModel()
     m.get_customer(1); m.get_customer_orders(1); m.get_order(1)
-    m.get_customer_with_orders(1)
+    m.get_customer_with_orders(1); m.get_recent_orders(1)
     m.update_order(1, "paid"); m.update_customer(1, "Lyon"); m.add_order(1, {})
-    assert m.n_queries == 7
+    assert m.n_queries == 8
+
+
+def test_hybrid_recent_orders_respects_contract(models):
+    """A larger subset still returns RECENT_ORDERS orders; a smaller one is refused."""
+    _, _, hyb, customers, orders, _ = models
+    client = hyb.db.client
+    try:   # fresh copies: the shared fixture databases were modified by earlier tests
+        bigger = HybridModel(client["test_nosql_hybrid_k8"], subset_size=RECENT_ORDERS + 3)
+        fresh_ref = ReferencingModel(client["test_nosql_referencing_k8"])
+        for m in (bigger, fresh_ref):
+            m.load(customers, orders)
+        for cid in [c["_id"] for c in customers[:50]]:
+            assert bigger.get_recent_orders(cid) == fresh_ref.get_recent_orders(cid)
+        with pytest.raises(ValueError, match="subset_size"):
+            HybridModel(hyb.db, subset_size=RECENT_ORDERS - 1).get_recent_orders(customers[0]["_id"])
+    finally:
+        client.drop_database("test_nosql_hybrid_k8")
+        client.drop_database("test_nosql_referencing_k8")

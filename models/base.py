@@ -11,6 +11,9 @@ needed by referencing.
 from abc import ABC, abstractmethod
 from datetime import datetime
 
+# Number of orders returned by get_recent_orders (operation R5).
+RECENT_ORDERS = 5
+
 
 def convert_dates(doc: dict, fields=("date", "signup_date")) -> dict:
     """JSONL files store dates as ISO 8601 strings; MongoDB stores them as Date."""
@@ -50,6 +53,11 @@ class Model(ABC):
     @abstractmethod
     def get_customer_with_orders(self, customer_id):
         """The customer with all its orders in an "orders" list (None if unknown)."""
+
+    @abstractmethod
+    def get_recent_orders(self, customer_id):
+        """The customer's RECENT_ORDERS orders with the largest _id (fewer if it has
+        fewer), sorted by ascending _id, in the common order format ([] if unknown)."""
 
     @abstractmethod
     def update_order(self, order_id, new_status): ...
@@ -96,6 +104,7 @@ class FakeModel(Model):
     def get_customer_orders(self, customer_id): return self._op()
     def get_order(self, order_id): return self._op()
     def get_customer_with_orders(self, customer_id): return self._op()
+    def get_recent_orders(self, customer_id): return self._op()
     def update_order(self, order_id, new_status): return self._op()
     def update_customer(self, customer_id, new_city): return self._op()
     def add_order(self, customer_id, order): return self._op()
