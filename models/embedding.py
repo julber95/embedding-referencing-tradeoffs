@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from pymongo import ASCENDING
 
-from .base import Model, convert_dates
+from .base import RECENT_ORDERS, Model, convert_dates
 
 WITHOUT_ORDERS = {"orders": 0}
 
@@ -80,6 +80,16 @@ class EmbeddingModel(Model):
         if doc is not None:
             doc["orders"] = [dict(o, customer_id=customer_id) for o in doc.get("orders", [])]
         return doc
+
+    def get_recent_orders(self, customer_id):
+        """The last RECENT_ORDERS elements of the array, which is sorted by _id."""
+        self.n_queries += 1
+        # "_id": 1 is required: with $slice alone, MongoDB returns all other fields.
+        doc = self.customers.find_one({"_id": customer_id},
+                                      {"_id": 1, "orders": {"$slice": -RECENT_ORDERS}})
+        if doc is None:
+            return []
+        return [dict(o, customer_id=customer_id) for o in doc["orders"]]
 
     # --- writes --------------------------------------------------------------
     def update_order(self, order_id, new_status):
