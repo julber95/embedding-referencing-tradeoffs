@@ -148,6 +148,40 @@ uv run python -m bench.experiments --out results/rerun                  # tout r
 Les mesures utilisées pour l'article sont dans `results/raw/` (voir son README : format,
 environnement, bruit de mesure).
 
+### Calibration du modèle de coût (`analysis/calibrate.py`)
+
+Le modèle de coût prédit la latence moyenne d'un workload par Σ pᵢ·tᵢ, où tᵢ est la latence
+moyenne de l'opération i exécutée **seule**, par modèle et par cardinalité. Un run de calibration
+= une opération, un modèle, une cardinalité, une répétition :
+
+- warm-up identique pour tous les runs (écritures comprises) : 500 lectures tirées uniformément
+  parmi les lectures de `READS`, depuis la graine de la répétition, non mesurées ;
+- 1 000 opérations mesurées (`--n`), toutes de la même opération ; répétition r = graine 41 + r ;
+- base de travail restaurée avant **chaque** run (lectures comprises), write concern `w:1`,
+  chaque écriture vérifiée (exactement un document modifié).
+
+Même boucle que `bench/experiments.py` (cardinalité → répétition → opération → modèle, ordre
+des modèles alterné), mêmes options (`--resume`, `--dry-run`, …). Par défaut : 3 modèles
+× 3 cardinalités × 7 opérations × 5 répétitions = 315 runs.
+
+Sorties dans `results/calibration/` :
+
+| Chemin | Contenu |
+| --- | --- |
+| `raw/card<C>/<operation>/<model>_rep<r>.csv.gz` / `.json` | un run (contrat 3, expérience `CAL`, workload `only_<operation>`, `write_pct` 100 ou 0) |
+| `raw/runs.csv`, `raw/environment.json` | résumés des runs, machine et versions |
+| `unit_costs.csv` | une ligne par (cardinalité, modèle, opération) : moyenne, médiane, P95, P99 (ms) sur toutes les opérations mesurées, écart-type des moyennes par répétition (vide avec une seule répétition), nombre de répétitions et d'opérations, nombre moyen de requêtes |
+
+Juste après, dans la même session, des **ancres** rejouent les 5 scénarios à C = 50 pour
+E et R, à comparer avec `results/raw/` (dérive entre sessions) :
+
+```bash
+uv run python -m analysis.calibrate --dry-run        # liste les 315 runs
+uv run python -m analysis.calibrate                  # calibration
+uv run python -m bench.experiments --cardinalities 50 --experiments S \
+    --models embedding referencing --out results/calibration/anchors   # ancres (50 runs)
+```
+
 ### Statistiques des requêtes (`bench/query_stats.py`)
 
 Explique les écarts de latence par ce que fait MongoDB, lu dans le profiler (niveau 2).

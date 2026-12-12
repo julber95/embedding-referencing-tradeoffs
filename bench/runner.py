@@ -98,10 +98,18 @@ def run(model, workload: Workload, cardinality: int, repetition: int, index: Dat
         raise ValueError(f"repetition must be in 1..{len(workload.seeds)}")
     seed = workload.seeds[repetition - 1]
     sequence = build_sequence(workload, seed, index)
+    csv_path, json_path = run_paths(out, cardinality, workload.name, model.name, repetition)
+    return run_sequence(model, workload, cardinality, repetition, seed, sequence,
+                        csv_path, json_path, verify)
+
+
+def run_sequence(model, workload: Workload, cardinality: int, repetition: int, seed: int,
+                 sequence: Sequence, csv_path: Path, json_path: Path, verify: bool = True) -> dict:
+    """Execute a prebuilt sequence and write the CSV (contract 3) and JSON summary to the
+    given paths. `workload` only labels the rows (experiment, name, write_pct). Return the summary."""
     started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     measures, duration = execute(model, sequence, verify)
 
-    csv_path, json_path = run_paths(out, cardinality, workload.name, model.name, repetition)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     fixed = [workload.experiment, model.name, cardinality, workload.name, workload.write_pct, repetition]
     with gzip.open(csv_path, "wt", newline="", encoding="utf-8") as f:
