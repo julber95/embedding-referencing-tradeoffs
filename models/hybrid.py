@@ -17,7 +17,7 @@ from collections import defaultdict
 
 from pymongo import ASCENDING
 
-from .base import Model, convert_dates
+from .base import RECENT_ORDERS, Model, convert_dates
 
 
 WITHOUT_SUBSET = {"recent_orders": 0, "n_orders": 0}
@@ -27,7 +27,7 @@ class HybridModel(Model):
     name = "hybrid"
     collections = ("customers", "orders")
 
-    def __init__(self, db, subset_size: int = 5):
+    def __init__(self, db, subset_size: int = RECENT_ORDERS):
         super().__init__(db)
         if not isinstance(subset_size, int) or isinstance(subset_size, bool) or subset_size < 1:
             raise ValueError("subset_size must be a strictly positive integer")
@@ -126,12 +126,18 @@ class HybridModel(Model):
         return doc
 
     def get_recent_orders(self, customer_id):
-        """Contract extension: at most K orders, sorted by _id."""
+        """R5: the RECENT_ORDERS last orders of the subset, sorted by _id.
+
+        Served from the subset only, so the subset must hold at least RECENT_ORDERS orders.
+        """
+        if self.subset_size < RECENT_ORDERS:
+            raise ValueError(f"subset_size={self.subset_size} < RECENT_ORDERS={RECENT_ORDERS}: "
+                             "the subset cannot answer get_recent_orders")
         self.n_queries += 1
         doc = self.customers.find_one({"_id": customer_id}, {"recent_orders": 1})
         if doc is None:
             return []
-        return self._restore(doc["recent_orders"], customer_id)
+        return self._restore(doc["recent_orders"][-RECENT_ORDERS:], customer_id)
 
     # --- writes --------------------------------------------------------------
     def update_order(self, order_id, new_status):

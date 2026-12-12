@@ -42,6 +42,7 @@ Le port 27017 doit être libre (arrêter un `mongod` local : `sudo systemctl sto
 | Lire un client | 1 requête, projection sans les commandes | 1 requête | 1 requête, projection sans le subset |
 | Lire les commandes d'un client | 1 requête | 1 requête (index composé) | 1 requête sur `orders` |
 | Fiche client + commandes | 1 requête | 2 requêtes | 1 requête si le client a ≤ K commandes, sinon 2 |
+| Lire les 5 dernières commandes (R5) | 1 requête, projection `$slice` | 1 requête (index composé, tri décroissant + `limit`) | 1 requête, lecture du subset |
 | Lire une commande | 1 requête, projection `$elemMatch` | 1 requête | 1 requête sur `orders` |
 | Modifier une commande | `$set` sur `orders.$.status` | `$set` sur la commande | 2 écritures : `orders` puis la copie |
 | Ajouter une commande | `$push` : le document client grossit | `insert_one` | 3 requêtes : vérification, `insert_one`, `$push` borné à K |
@@ -180,3 +181,22 @@ uv run python -m analysis.calibrate                  # calibration
 uv run python -m bench.experiments --cardinalities 50 --experiments S \
     --models embedding referencing --out results/calibration/anchors   # ancres (50 runs)
 ```
+
+### Statistiques des requêtes (`bench/query_stats.py`)
+
+Explique les écarts de latence par ce que fait MongoDB, lu dans le profiler (niveau 2).
+Pour chaque cardinalité, modèle et opération : restauration de la base de travail, puis
+200 opérations de ce seul type (graine 42, sans warm-up) profilées. Le script vérifie que
+le nombre d'entrées de `system.profile` égale le `n_queries` du modèle (sinon il s'arrête) ;
+les `getMore` (suite d'un curseur au-delà de 101 documents) sont comptés à part. Aucun temps
+n'est mesuré : le surcoût du profiler est sans effet.
+
+```bash
+uv run python -m bench.query_stats                          # 3 modèles × cardinalités 5, 50, 500
+uv run python -m bench.query_stats --cardinalities 50 --n 50 --out /tmp/qs.csv
+```
+
+Sortie `results/query_stats.csv`, une ligne par (cardinalité, modèle, opération), moyennes par
+opération applicative : commandes, `getMore`, documents et clés d'index examinés, documents
+renvoyés, octets de réponse, plans distincts (`planSummary`), version de MongoDB. La taille de
+réponse est vide quand l'opération contient un `update` (le profiler ne la donne pas).

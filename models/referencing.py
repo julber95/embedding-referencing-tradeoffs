@@ -3,9 +3,9 @@
 Collection `customers`: {"_id": 1, "name": "...", "email": "...", "city": "...", "signup_date": Date}
 Collection `orders`:    {"_id": 101, "customer_id": 1, "date": Date, "status": "...", "amount": 45.0, "items": [...]}
 """
-from pymongo import ASCENDING
+from pymongo import ASCENDING, DESCENDING
 
-from .base import Model, convert_dates
+from .base import RECENT_ORDERS, Model, convert_dates
 
 
 class ReferencingModel(Model):
@@ -56,6 +56,14 @@ class ReferencingModel(Model):
         if customer is not None:
             customer["orders"] = self.get_customer_orders(customer_id)
         return customer
+
+    def get_recent_orders(self, customer_id):
+        """Index (customer_id, _id) walked backwards: the RECENT_ORDERS largest _id."""
+        self.n_queries += 1
+        recent = list(self.orders.find({"customer_id": customer_id})
+                      .sort("_id", DESCENDING).limit(RECENT_ORDERS))
+        recent.reverse()
+        return recent
 
     # --- writes --------------------------------------------------------------
     def update_order(self, order_id, new_status):
