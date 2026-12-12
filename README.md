@@ -4,11 +4,14 @@
 
 ```bash
 uv sync
-docker compose up -d                 # MongoDB 7, 4 Go de mémoire
+docker compose up -d                 # MongoDB 7.0.50, 4 Go de mémoire, cache WiredTiger 1,5 Go
 bash scripts/generate_all.sh         # 3 jeux de données (cardinalité 5, 50, 500)
 uv run python scripts/load.py --cardinality 50
 MONGO_URI=mongodb://localhost:27017 uv run pytest tests/
+uv run python -m bench.experiments --out results/rerun   # toutes les expériences (~1 h 50)
 ```
+
+Le port 27017 doit être libre (arrêter un `mongod` local : `sudo systemctl stop mongod`).
 
 ## Partie P1 – Données et modèles
 
@@ -78,3 +81,68 @@ Duplication = octets des copies `recent_orders` / taille totale des données ; s
 - [x] Modèle hybride (bonus) : *subset pattern*.
 - [x] Tableau de taille et de duplication par modèle et par cardinalité, pour l'article.
 - [ ] Rédaction de la partie « données et modèles » de l'article.
+
+## Partie P2 – Workloads, runner et expériences
+
+### Workloads (`workloads.yaml`, `bench/workloads.py`)
+
+Les clés sont les noms des méthodes du contrat 1, les fréquences des fractions qui somment à 1.
+
+| Expérience | Workloads | Ce qui varie |
+| --- | --- | --- |
+| `S` | `crm`, `consultation`, `mixed`, `logistics`, `transactional` | les 5 scénarios de l'article |
+| `A` | `crm_w15` … `crm_w75` (11) | part d'écritures de 15 à 75 % par pas de 6, mix interne de CRM conservé |
+| `B` | `crm_to_consultation_00` … `_10` (11) | CRM → Consultation, 85 % de lectures constantes |
+
+```bash
+uv run python -m bench.workloads     # affiche les 27 workloads développés
+```
+
+### Séquence d'un run (`bench/sequence.py`)
+
+Tout est tiré à l'avance depuis la graine : chaque modèle rejoue exactement les mêmes opérations.
+
+- Nombre de chaque opération = quota exact (plus fort reste), puis ordre mélangé.
+- Identifiants tirés uniformément parmi les clients et commandes **initiaux**.
+- `update_order` / `update_customer` changent toujours la valeur (statut / ville différents de l'actuel).
+- `add_order` insère une commande construite comme dans le générateur, d'identifiant croissant
+  après le plus grand identifiant initial, statut `pending`.
+- Warm-up : 500 **lectures seules** (même mix relatif que les lectures du workload), non mesurées,
+  pour ne pas modifier la base.
+
+### Runner (`bench/runner.py`)
+
+Un run = warm-up puis 10 000 opérations mesurées une par une (`time.perf_counter()`, de l'appel
+au retour du résultat complet, ramasse-miettes Python suspendu). Write concern **`w:1`**
+(journal non forcé, valeur par défaut de MongoDB). Le runner s'arrête si une lecture ne trouve
+rien ou si une écriture ne modifie pas exactement un document (base non restaurée).
+
+```bash
+uv run python -m bench.runner --model embedding --cardinality 50 --workload crm --repetition 1
+```
+
+### Restauration (`bench/restore.py`)
+
+Chaque (modèle, cardinalité) a une base de référence `nosql_<model>_card<C>_ref`, chargée une fois
+et jamais modifiée. Avant chaque run, ses collections sont recopiées côté serveur (`$out`) dans
+la base de travail `nosql_<model>_card<C>`, les index recréés, puis un `fsync` force l'écriture
+sur disque (0,8 à 2 s par restauration).
+
+```bash
+uv run python -m bench.restore --cardinality 50 --repeat 3   # prépare les références, chronomètre
+```
+
+### Expériences (`bench/experiments.py`)
+
+Boucle cardinalité → répétition → workload → modèle ; l'ordre des modèles alterne d'une répétition
+à l'autre (E puis R, puis R puis E). Répétition r = graine 41 + r (42 à 46). Le script refuse
+d'écraser des résultats existants ; `--resume` saute les runs déjà faits.
+
+```bash
+uv run python -m bench.experiments --dry-run                            # liste les 810 runs
+uv run python -m bench.experiments --cardinalities 50 --workloads crm   # pilote
+uv run python -m bench.experiments --out results/rerun                  # tout relancer
+```
+
+Les mesures utilisées pour l'article sont dans `results/raw/` (voir son README : format,
+environnement, bruit de mesure).
