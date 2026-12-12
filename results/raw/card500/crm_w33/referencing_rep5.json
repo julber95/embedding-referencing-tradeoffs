@@ -1,0 +1,15 @@
+{
+  "experiment": "A",
+  "model": "referencing",
+  "cardinality": 500,
+  "workload": "crm_w33",
+  "write_pct": 33.0,
+  "repetition": 5,
+  "seed": 46,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 11.577508,
+  "throughput_ops_s": 863.744,
+  "write_concern": "w:1",
+  "started_at": "2026-12-11T20:55:47+00:00"
+}

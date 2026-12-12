@@ -1,0 +1,15 @@
+{
+  "experiment": "S",
+  "model": "referencing",
+  "cardinality": 500,
+  "workload": "logistics",
+  "write_pct": 60.0,
+  "repetition": 5,
+  "seed": 46,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 4.309466,
+  "throughput_ops_s": 2320.473,
+  "write_concern": "w:1",
+  "started_at": "2026-12-11T20:53:36+00:00"
+}
