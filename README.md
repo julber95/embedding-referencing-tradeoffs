@@ -94,9 +94,14 @@ Les clés sont les noms des méthodes du contrat 1, les fréquences des fraction
 | `S` | `crm`, `consultation`, `mixed`, `logistics`, `transactional` | les 5 scénarios de l'article |
 | `A` | `crm_w15` … `crm_w75` (11) | part d'écritures de 15 à 75 % par pas de 6, mix interne de CRM conservé |
 | `B` | `crm_to_consultation_00` … `_10` (11) | CRM → Consultation, 85 % de lectures constantes |
+| `C` | `crm_r4_to_r5_00` … `_10` (11) | depuis CRM, les 40 % de R4 passent à R5 (5 dernières commandes) : R4 de 40 à 0 %, R5 de 0 à 40 %, le reste inchangé |
+
+R5 (`get_recent_orders`) a été ajoutée après les 810 runs de `results/raw/` : elle est à 0 dans
+les scénarios, donc dans `S`, `A` et `B`, dont les séquences restent identiques à l'octet près
+(vérifié par `tests/test_sequence_reproducibility.py`).
 
 ```bash
-uv run python -m bench.workloads     # affiche les 27 workloads développés
+uv run python -m bench.workloads     # affiche les 38 workloads développés
 ```
 
 ### Séquence d'un run (`bench/sequence.py`)
@@ -140,7 +145,7 @@ Boucle cardinalité → répétition → workload → modèle ; l'ordre des mod�
 d'écraser des résultats existants ; `--resume` saute les runs déjà faits.
 
 ```bash
-uv run python -m bench.experiments --dry-run                            # liste les 810 runs
+uv run python -m bench.experiments --dry-run                            # liste les 1 140 runs
 uv run python -m bench.experiments --cardinalities 50 --workloads crm   # pilote
 uv run python -m bench.experiments --out results/rerun                  # tout relancer
 ```
@@ -162,7 +167,7 @@ moyenne de l'opération i exécutée **seule**, par modèle et par cardinalité.
 
 Même boucle que `bench/experiments.py` (cardinalité → répétition → opération → modèle, ordre
 des modèles alterné), mêmes options (`--resume`, `--dry-run`, …). Par défaut : 3 modèles
-× 3 cardinalités × 7 opérations × 5 répétitions = 315 runs.
+× 3 cardinalités × 8 opérations × 5 répétitions = 360 runs.
 
 Sorties dans `results/calibration/` :
 
@@ -176,7 +181,7 @@ Juste après, dans la même session, des **ancres** rejouent les 5 scénarios à
 E et R, à comparer avec `results/raw/` (dérive entre sessions) :
 
 ```bash
-uv run python -m analysis.calibrate --dry-run        # liste les 315 runs
+uv run python -m analysis.calibrate --dry-run        # liste les 360 runs
 uv run python -m analysis.calibrate                  # calibration
 uv run python -m bench.experiments --cardinalities 50 --experiments S \
     --models embedding referencing --out results/calibration/anchors   # ancres (50 runs)

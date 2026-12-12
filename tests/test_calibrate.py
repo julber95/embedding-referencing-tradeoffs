@@ -41,7 +41,7 @@ def test_warmup_is_read_only_uniform_and_shared_by_every_operation(data):
     assert all(w == warmups[0] for w in warmups)
     assert all(op.name in READS for op in warmups[0]) and len(warmups[0]) == 400
     counts = pd.Series([op.name for op in warmups[0]]).value_counts()
-    assert set(counts.index) == set(READS) and counts.nunique() == 1   # 400 / 4 reads each
+    assert set(counts.index) == set(READS) and counts.nunique() == 1   # 400 / 5 reads each
     assert calibration_sequence("get_order", 43, index, N, 400).warmup != warmups[0]
 
 
