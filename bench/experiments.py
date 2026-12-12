@@ -95,7 +95,7 @@ def main():
     p.add_argument("--models", nargs="+", default=["embedding", "referencing"],
                    choices=sorted(m for m in MODELS if m != "fake"))
     p.add_argument("--workloads", nargs="+", help="workload names (default: all)")
-    p.add_argument("--experiments", nargs="+", choices=["S", "A", "B"], help="keep only these experiments")
+    p.add_argument("--experiments", nargs="+", choices=["S", "A", "B", "C"], help="keep only these experiments")
     p.add_argument("--repetitions", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     p.add_argument("--workloads-file", type=Path, default=ROOT / "workloads.yaml")
     p.add_argument("--data", type=Path, default=ROOT / "data" / "out")

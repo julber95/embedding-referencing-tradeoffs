@@ -1,7 +1,7 @@
 """Contract 2: read workloads.yaml and expand it into concrete workloads.
 
 A workload = a name, the experiment it belongs to ("S" for the 5 scenarios,
-"A" / "B" for the trajectories), the frequency of each of the 7 operations,
+"A" / "B" / "C" for the trajectories), the frequency of each of the 8 operations,
 and the run parameters (n_operations, warmup, seeds).
 
     uv run python -m bench.workloads            # print every expanded workload
@@ -15,16 +15,18 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PATH = ROOT / "workloads.yaml"
 
-READS = ("get_customer", "get_customer_orders", "get_order", "get_customer_with_orders")
+READS = ("get_customer", "get_customer_orders", "get_order", "get_customer_with_orders",
+         "get_recent_orders")
 WRITES = ("update_order", "update_customer", "add_order")
 OPERATIONS = READS + WRITES
+SHORT = {op: f"R{i}" for i, op in enumerate(READS, 1)} | {op: f"W{i}" for i, op in enumerate(WRITES, 1)}
 TOLERANCE = 1e-9
 
 
 @dataclass(frozen=True)
 class Workload:
     name: str
-    experiment: str            # "S", "A" or "B"
+    experiment: str            # "S", "A", "B" or "C"
     operations: dict           # operation -> frequency (fraction, sums to 1)
     n_operations: int
     warmup: int
@@ -36,7 +38,7 @@ class Workload:
 
 
 def check_operations(name: str, ops: dict) -> dict:
-    """All 7 operations must be given explicitly, with frequencies summing to 1."""
+    """All 8 operations must be given explicitly, with frequencies summing to 1."""
     missing = set(OPERATIONS) - set(ops)
     unknown = set(ops) - set(OPERATIONS)
     if missing or unknown:
@@ -64,6 +66,14 @@ def interpolate(start: dict, end: dict, t: float) -> dict:
     return {op: (1 - t) * start[op] + t * end[op] for op in OPERATIONS}
 
 
+def shift(base: dict, from_op: str, to_op: str, t: float) -> dict:
+    """Move the fraction t of from_op's frequency to to_op, everything else unchanged."""
+    ops = dict(base)
+    ops[from_op] = (1 - t) * base[from_op]
+    ops[to_op] = base[to_op] + t * base[from_op]
+    return ops
+
+
 def expand_trajectory(label: str, spec: dict, scenarios: dict) -> list[tuple[str, dict]]:
     kind = spec["kind"]
     if kind == "write_share":
@@ -79,6 +89,21 @@ def expand_trajectory(label: str, spec: dict, scenarios: dict) -> list[tuple[str
             raise ValueError(f"trajectory {label}: at least 2 steps are needed")
         return [(f"{a}_to_{b}_{k:02d}", interpolate(scenarios[a], scenarios[b], k / (n - 1)))
                 for k in range(n)]
+    if kind == "shift":
+        base_name, a, b, n = spec["base"], spec["from_op"], spec["to_op"], spec["steps"]
+        if base_name not in scenarios:
+            raise ValueError(f"trajectory {label}: unknown base scenario {base_name!r}")
+        for op in (a, b):
+            if op not in OPERATIONS:
+                raise ValueError(f"trajectory {label}: unknown operation {op!r}")
+        if a == b:
+            raise ValueError(f"trajectory {label}: from_op and to_op are both {a!r}")
+        if not isinstance(n, int) or n < 2:
+            raise ValueError(f"trajectory {label}: at least 2 steps are needed, got {n!r}")
+        if scenarios[base_name][a] == 0:
+            raise ValueError(f"trajectory {label}: {a!r} has frequency 0 in {base_name!r}, nothing to shift")
+        return [(f"{base_name}_{SHORT[a].lower()}_to_{SHORT[b].lower()}_{k:02d}",
+                 shift(scenarios[base_name], a, b, k / (n - 1))) for k in range(n)]
     raise ValueError(f"trajectory {label}: unknown kind {kind!r}")
 
 
@@ -104,8 +129,8 @@ def main():
     p.add_argument("--file", type=Path, default=DEFAULT_PATH)
     args = p.parse_args()
     workloads = load_workloads(args.file)
-    short = ["R1", "R2", "R3", "R4", "W1", "W2", "W3"]
-    print(f"{'experiment':<11}{'workload':<28}" + "".join(f"{s:>7}" for s in short) + f"{'write %':>9}")
+    print(f"{'experiment':<11}{'workload':<28}" + "".join(f"{SHORT[op]:>7}" for op in OPERATIONS)
+          + f"{'write %':>9}")
     for w in workloads.values():
         print(f"{w.experiment:<11}{w.name:<28}"
               + "".join(f"{100 * w.operations[op]:7.2f}" for op in OPERATIONS) + f"{w.write_pct:9.2f}")

@@ -1,6 +1,6 @@
 # Workloads of the protocol (contract 2). Keys are the method names of contract 1.
 # Frequencies are fractions (0.10 = 10 %) and must add up to 1 in every workload.
-# The two trajectories are described here and expanded by bench/workloads.py:
+# The trajectories are described here and expanded by bench/workloads.py:
 #     uv run python -m bench.workloads      # prints every expanded workload
 
 defaults:
@@ -9,12 +9,15 @@ defaults:
   seeds: [42, 43, 44, 45, 46]   # one seed per repetition
 
 # The 5 application scenarios (article, table "Fréquences des opérations").
+# get_recent_orders (R5) was added after the 810 runs of results/raw/: it is at 0 in the
+# scenarios, so that they (and trajectories A and B) keep exactly the same sequences.
 scenarios:
   crm:
     get_customer: 0.10
     get_customer_orders: 0.25
     get_order: 0.10
     get_customer_with_orders: 0.40
+    get_recent_orders: 0.00
     update_order: 0.10
     update_customer: 0.03
     add_order: 0.02
@@ -23,6 +26,7 @@ scenarios:
     get_customer_orders: 0.20
     get_order: 0.35
     get_customer_with_orders: 0.15
+    get_recent_orders: 0.00
     update_order: 0.10
     update_customer: 0.03
     add_order: 0.02
@@ -31,6 +35,7 @@ scenarios:
     get_customer_orders: 0.15
     get_order: 0.15
     get_customer_with_orders: 0.15
+    get_recent_orders: 0.00
     update_order: 0.25
     update_customer: 0.05
     add_order: 0.10
@@ -39,6 +44,7 @@ scenarios:
     get_customer_orders: 0.10
     get_order: 0.20
     get_customer_with_orders: 0.05
+    get_recent_orders: 0.00
     update_order: 0.45
     update_customer: 0.05
     add_order: 0.10
@@ -47,6 +53,7 @@ scenarios:
     get_customer_orders: 0.05
     get_order: 0.10
     get_customer_with_orders: 0.05
+    get_recent_orders: 0.00
     update_order: 0.25
     update_customer: 0.05
     add_order: 0.45
@@ -64,4 +71,12 @@ trajectories:
     kind: interpolate
     from: crm
     to: consultation
+    steps: 11
+  # Trajectory C: 11 regular steps from CRM where the 40 % of get_customer_with_orders (R4)
+  # move to get_recent_orders (R5): R4 40 -> 0 %, R5 0 -> 40 %, every other operation unchanged.
+  C:
+    kind: shift
+    base: crm
+    from_op: get_customer_with_orders
+    to_op: get_recent_orders
     steps: 11
