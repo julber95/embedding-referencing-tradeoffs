@@ -1,0 +1,15 @@
+{
+  "experiment": "A",
+  "model": "embedding",
+  "cardinality": 500,
+  "workload": "crm_w21",
+  "write_pct": 21.0,
+  "repetition": 3,
+  "seed": 44,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 13.498811,
+  "throughput_ops_s": 740.806,
+  "write_concern": "w:1",
+  "started_at": "2026-12-11T20:29:44+00:00"
+}

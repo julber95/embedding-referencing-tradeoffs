@@ -1,0 +1,15 @@
+{
+  "experiment": "S",
+  "model": "embedding",
+  "cardinality": 500,
+  "workload": "mixed",
+  "write_pct": 40.0,
+  "repetition": 4,
+  "seed": 45,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 13.340995,
+  "throughput_ops_s": 749.569,
+  "write_concern": "w:1",
+  "started_at": "2026-12-11T20:40:43+00:00"
+}
