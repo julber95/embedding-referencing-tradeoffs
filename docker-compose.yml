@@ -1,6 +1,6 @@
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7.0.50   # version used for the measurements in results/raw
     container_name: nosql-mongo
     ports:
       - "27017:27017"
