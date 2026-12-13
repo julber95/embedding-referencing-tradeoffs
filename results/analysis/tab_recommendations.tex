@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Recommandation du modèle de données : accord avec le meilleur modèle observé (configurations décisives, écart d'au moins 10\,\% entre les deux meilleurs modèles) et regret moyen (surcoût de latence du modèle recommandé par rapport au meilleur, sur toutes les configurations). E/R : session 1, 72 configurations dont 47 décisives ; E/R/H : trajectoire C, session 2, 33 configurations dont 17 décisives.}
+\label{tab:recommendations}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{E/R (S, A, B)} & \multicolumn{2}{c}{E/R/H (C)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Méthode & Accord (\%) & Regret (\%) & Accord (\%) & Regret (\%) \\
+\midrule
+Toujours E & 48,9 & 16,8 & 88,2 & 2,1 \\
+Toujours R & 51,1 & 7,8 & 11,8 & 11,0 \\
+Toujours H & --- & --- & 0,0 & 18,1 \\
+Règle lectures/écritures & 85,1 & 2,0 & 88,2 & 2,1 \\
+Règle cardinalité & 59,6 & 5,8 & 64,7 & 5,1 \\
+Modèle de coût & 74,5 & 3,5 & 82,4 & 2,6 \\
+\midrule
+Meilleur modèle observé & 100,0 & 0,0 & 100,0 & 0,0 \\
+\bottomrule
+\end{tabular}
+\end{table}

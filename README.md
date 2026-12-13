@@ -228,3 +228,58 @@ une configuration ses 5 répétitions.
 ```bash
 uv run python -m analysis.observed     # ~15 s
 ```
+
+### Évaluation du modèle de coût (`analysis/evaluate.py`)
+
+Confronte le modèle de coût et des règles simples de choix du modèle aux latences observées
+(`results/analysis/observed.csv`). Le modèle de coût prédit la latence moyenne d'un workload par
+Σ pᵢ·tᵢ (pᵢ de `workloads.yaml`, tᵢ = `mean_ms` de `results/calibration/unit_costs.csv`) ; une
+opération de fréquence non nulle sans tᵢ fait échouer le script.
+
+Ensembles d'évaluation (le script échoue si un ensemble n'a pas son nombre de configurations ou
+s'il manque un modèle pour une configuration) :
+
+| Ensemble | Données | Configurations |
+|---|---|---|
+| `ER` (principal) | session 1, E et R, expériences S, A, B, sans les workloads dupliqués | 24 workloads × 3 cardinalités = 72 |
+| `C3` (principal) | session 2, trajectoire C, E, R et H (même session pour les trois modèles) | 11 × 3 = 33 |
+| `H_SAB` (secondaire, approché) | H de la session 2 (S, A, B, sans doublons) face à E et R de la session 1 | 72 |
+
+Pour `H_SAB`, la latence observée de H (moyenne et écart-type) est multipliée par le facteur de
+dérive f = moyenne, sur les 10 configurations d'ancrage (5 scénarios × E, R à C = 50), de
+session 1 / ancres (f ≈ 1,06, dans `session_drift.json`). f n'est mesuré qu'à C = 50 et appliqué
+à toutes les cardinalités : c'est une approximation. Les prédictions ne sont pas corrigées.
+
+Méthodes de recommandation, par configuration : toujours E, toujours R (toujours H si l'ensemble
+contient H) ; **règle lectures/écritures**, tirée de la seule calibration : par cardinalité et
+modèle, droite L(w) = (1 − w)·moyenne des tᵢ de lecture + w·moyenne des tᵢ d'écriture, on
+choisit entre E et R celui dont la droite est la plus basse à la part d'écritures w du workload
+(point de croisement θ dans `thresholds.csv`) ; **règle cardinalité** : E si C ≤ 50, R sinon ;
+**modèle de coût** : le modèle de plus faible Σ pᵢ·tᵢ ; **oracle** : le meilleur modèle observé.
+
+Métriques : une configuration est **décisive** si le deuxième modèle observé est au moins 10 %
+plus lent que le meilleur, sinon c'est une égalité. L'**accord** est la part des configurations
+décisives où la recommandation est le meilleur modèle observé (les égalités sont comptées à part,
+`n_ties`) ; le **regret** = observé(recommandé) / observé(meilleur) − 1 est calculé sur toutes
+les configurations (moyenne et maximum, en %). Les points de basculement des trajectoires A, B
+(session 1, E/R, toutes les étapes, doublons compris) et C (session 2, E/R/H) sont donnés comme
+intervalles [x avant, x après] entre deux étapes consécutives (x = part d'écritures en % pour A,
+étape t ∈ [0, 1] pour B et C), pour la préférence observée et prédite, avec un indicateur
+d'égalité aux bornes.
+
+Sorties dans `results/analysis/` :
+
+| Fichier | Contenu |
+|---|---|
+| `predictions.csv` | une ligne par (ensemble, cardinalité, workload, modèle) : x, latence observée (corrigée de f pour H dans `H_SAB`) et prédite, erreur absolue et relative ; `in_metrics` vaut False pour les workloads dupliqués, gardés pour des courbes complètes |
+| `recommendations.csv` | une ligne par (ensemble, configuration, méthode) : modèle recommandé, meilleur observé, décisive ou non, regret (%) |
+| `metrics.csv` | une ligne par (ensemble, méthode) : configurations, décisives, égalités, accord, regret moyen et maximal (en %) |
+| `prediction_errors.csv` | erreur de prédiction par (ensemble, modèle, cardinalité), par (ensemble, modèle) et par ensemble : EAM (ms), erreur relative absolue moyenne et biais (%) |
+| `thresholds.csv` | droites lectures/écritures de E et R et point de croisement θ par cardinalité |
+| `session_drift.json` | facteur f et ses 10 rapports |
+| `tipping.csv` | intervalles de basculement (ou « pas de changement ») par trajectoire, cardinalité et type (observé, prédit) |
+| `tab_recommendations.tex`, `tab_prediction_error.tex` | tableaux LaTeX (`booktabs`) de l'article, `tab:recommendations` et `tab:prediction_error` |
+
+```bash
+uv run python -m analysis.evaluate     # quelques secondes, après analysis.observed
+```
