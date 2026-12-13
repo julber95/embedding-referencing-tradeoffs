@@ -1,0 +1,15 @@
+{
+  "experiment": "CAL",
+  "model": "hybrid",
+  "cardinality": 500,
+  "workload": "only_get_customer",
+  "write_pct": 0.0,
+  "repetition": 1,
+  "seed": 42,
+  "n_operations": 1000,
+  "warmup": 500,
+  "duration_s": 0.148637,
+  "throughput_ops_s": 6727.807,
+  "write_concern": "w:1",
+  "started_at": "2026-12-13T10:56:16+00:00"
+}

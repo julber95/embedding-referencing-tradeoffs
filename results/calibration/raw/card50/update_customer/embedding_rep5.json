@@ -1,0 +1,15 @@
+{
+  "experiment": "CAL",
+  "model": "embedding",
+  "cardinality": 50,
+  "workload": "only_update_customer",
+  "write_pct": 100.0,
+  "repetition": 5,
+  "seed": 46,
+  "n_operations": 1000,
+  "warmup": 500,
+  "duration_s": 0.168916,
+  "throughput_ops_s": 5920.12,
+  "write_concern": "w:1",
+  "started_at": "2026-12-13T10:55:44+00:00"
+}

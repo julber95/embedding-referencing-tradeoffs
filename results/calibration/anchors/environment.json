@@ -1,0 +1,16 @@
+{
+  "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+  "logical_cpus": 8,
+  "ram_gb": 30.4,
+  "os": "Ubuntu 26.04.1 LTS",
+  "kernel": "7.0.0-48-generic",
+  "python": "3.13.13",
+  "pymongo": "4.20.2",
+  "mongodb": "7.0.50",
+  "wiredtiger_cache_bytes": 1610612736,
+  "write_concern": "w:1",
+  "git": {
+    "commit": "7081294472fa255e27aeba1c6ed4b136328c70ad",
+    "dirty": false
+  }
+}
