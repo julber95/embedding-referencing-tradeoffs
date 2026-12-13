@@ -283,3 +283,29 @@ Sorties dans `results/analysis/` :
 ```bash
 uv run python -m analysis.evaluate     # quelques secondes, après analysis.observed
 ```
+
+### Figures (`analysis/figures.py`)
+
+Produit les figures de l'article dans `figures/` (PDF vectoriels, largeur d'une colonne ≈ 8,6 cm,
+polices incorporées). Chaque modèle garde la même couleur, le même marqueur et la même hachure
+dans toutes les figures (E bleu ●, R orange ■, H vert ▲), pour rester lisible imprimé en gris.
+Les runs S/A/B de H viennent de la session 2 (≈ 6 % plus rapide que la session 1 où E et R ont
+été mesurés) : à côté de E et R, H est dessiné en creux et noté « H (session 2) ». Sur la
+trajectoire C, les trois modèles viennent de la session 2.
+
+| Fichier | Contenu |
+|---|---|
+| `fig_operations.pdf` | coût unitaire tᵢ de chaque opération (R1–R5, W1–W3) pour E, R, H, un panneau par cardinalité, barres d'erreur = écart-type des moyennes des répétitions |
+| `fig_scenarios.pdf` | latence moyenne (± écart-type) et P99 des 5 scénarios, par cardinalité |
+| `fig_trajectory_A.pdf` | latence observée (traits pleins) et prédite Σ pᵢtᵢ (tirets) selon la part des écritures, E et R ; H (session 2) observé en pointillés |
+| `fig_trajectory_B.pdf` | idem selon l'étape t de CRM (0) à Consultation (1) |
+| `fig_trajectory_C.pdf` | E, R, H observés et prédits selon l'étape t de CRM (0) à 40 % de R5 au lieu de R4 (1) |
+| `fig_pred_vs_obs.pdf` | latence prédite contre observée (ensembles ER et C3, lignes comptées dans les métriques), droite y = x et bande ±10 % |
+
+Les figures 3 à 6 lisent `results/analysis/predictions.csv` (`analysis/evaluate.py`) : le script
+échoue si le fichier manque.
+
+```bash
+uv run python -m analysis.figures                                   # toutes les figures
+uv run python -m analysis.figures --figures operations scenarios    # sans prédictions
+```
