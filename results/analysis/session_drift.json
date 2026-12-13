@@ -1,0 +1,87 @@
+{
+  "f": 1.061167440079216,
+  "definition": "mean over the anchor configurations (5 scenarios x embedding, referencing, C = 50) of session1 mean_ms / anchors mean_ms",
+  "use": "multiplies hybrid's observed mean_ms and std_ms (session2) in set H_SAB, at every cardinality: an approximation, the factor is measured at C = 50 only",
+  "ratios": [
+    {
+      "cardinality": 50,
+      "workload": "consultation",
+      "model": "embedding",
+      "mean_ms_anchors": 0.321289,
+      "mean_ms_session1": 0.342744,
+      "ratio": 1.0667778853306524
+    },
+    {
+      "cardinality": 50,
+      "workload": "consultation",
+      "model": "referencing",
+      "mean_ms_anchors": 0.288108,
+      "mean_ms_session1": 0.309102,
+      "ratio": 1.0728685076429674
+    },
+    {
+      "cardinality": 50,
+      "workload": "crm",
+      "model": "embedding",
+      "mean_ms_anchors": 0.378551,
+      "mean_ms_session1": 0.395755,
+      "ratio": 1.0454469807238655
+    },
+    {
+      "cardinality": 50,
+      "workload": "crm",
+      "model": "referencing",
+      "mean_ms_anchors": 0.415801,
+      "mean_ms_session1": 0.4594,
+      "ratio": 1.104855447678096
+    },
+    {
+      "cardinality": 50,
+      "workload": "logistics",
+      "model": "embedding",
+      "mean_ms_anchors": 0.32162,
+      "mean_ms_session1": 0.349977,
+      "ratio": 1.0881692680803432
+    },
+    {
+      "cardinality": 50,
+      "workload": "logistics",
+      "model": "referencing",
+      "mean_ms_anchors": 0.240314,
+      "mean_ms_session1": 0.256045,
+      "ratio": 1.0654601895852926
+    },
+    {
+      "cardinality": 50,
+      "workload": "mixed",
+      "model": "embedding",
+      "mean_ms_anchors": 0.354051,
+      "mean_ms_session1": 0.369449,
+      "ratio": 1.0434909095017386
+    },
+    {
+      "cardinality": 50,
+      "workload": "mixed",
+      "model": "referencing",
+      "mean_ms_anchors": 0.282378,
+      "mean_ms_session1": 0.330055,
+      "ratio": 1.1688410570228558
+    },
+    {
+      "cardinality": 50,
+      "workload": "transactional",
+      "model": "embedding",
+      "mean_ms_anchors": 0.334499,
+      "mean_ms_session1": 0.328972,
+      "ratio": 0.9834767816944147
+    },
+    {
+      "cardinality": 50,
+      "workload": "transactional",
+      "model": "referencing",
+      "mean_ms_anchors": 0.231086,
+      "mean_ms_session1": 0.224682,
+      "ratio": 0.9722873735319317
+    }
+  ]
+}

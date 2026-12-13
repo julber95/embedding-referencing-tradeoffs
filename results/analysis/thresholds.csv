@@ -1,0 +1,4 @@
+cardinality,read_avg_E,write_avg_E,read_avg_R,write_avg_R,theta,crossing,model_below,model_above,theta_write_pct
+5,0.21732,0.221967,0.25136,0.1738,0.414078,True,embedding,referencing,41.4078
+50,0.27174,0.273367,0.38118,0.163133,0.498194,True,embedding,referencing,49.8194
+500,0.7324,0.927867,0.98454,0.159533,0.247081,True,embedding,referencing,24.7081
