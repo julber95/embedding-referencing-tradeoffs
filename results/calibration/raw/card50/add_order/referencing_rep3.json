@@ -1,0 +1,15 @@
+{
+  "experiment": "CAL",
+  "model": "referencing",
+  "cardinality": 50,
+  "workload": "only_add_order",
+  "write_pct": 100.0,
+  "repetition": 3,
+  "seed": 44,
+  "n_operations": 1000,
+  "warmup": 500,
+  "duration_s": 0.179547,
+  "throughput_ops_s": 5569.573,
+  "write_concern": "w:1",
+  "started_at": "2026-12-13T10:54:06+00:00"
+}

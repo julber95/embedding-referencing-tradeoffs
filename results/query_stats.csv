@@ -1,0 +1,73 @@
+cardinality,model,operation,n_ops,seed,commands_per_op,getmores_per_op,docs_examined_per_op,keys_examined_per_op,nreturned_per_op,response_bytes_per_op,plan_summaries,mongodb_version
+5,embedding,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,243.42,IDHACK,7.0.50
+5,embedding,get_customer_orders,200,42,1.0,0.0,1.0,1.0,1.0,4022.07,IDHACK,7.0.50
+5,embedding,get_order,200,42,1.0,0.0,1.0,1.0,1.0,861.55,IXSCAN { orders._id: 1 },7.0.50
+5,embedding,get_customer_with_orders,200,42,1.0,0.0,1.0,1.0,1.0,4128.49,IDHACK,7.0.50
+5,embedding,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3025.015,IDHACK,7.0.50
+5,embedding,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IXSCAN { orders._id: 1 },7.0.50
+5,embedding,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+5,embedding,add_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+5,referencing,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,245.42,IDHACK,7.0.50
+5,referencing,get_customer_orders,200,42,1.0,0.0,5.39,5.39,5.39,4082.7,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+5,referencing,get_order,200,42,1.0,0.0,1.0,1.0,1.0,847.55,IDHACK,7.0.50
+5,referencing,get_customer_with_orders,200,42,2.0,0.0,6.39,6.39,6.39,4328.12,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+5,referencing,get_recent_orders,200,42,1.0,0.0,4.01,4.01,4.01,3062.185,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+5,referencing,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+5,referencing,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+5,referencing,add_order,200,42,1.0,0.0,0.0,0.0,0.0,45.0,,7.0.50
+5,hybrid,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,240.42,IDHACK,7.0.50
+5,hybrid,get_customer_orders,200,42,1.0,0.0,5.39,5.39,5.39,4077.7,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+5,hybrid,get_order,200,42,1.0,0.0,1.0,1.0,1.0,842.55,IDHACK,7.0.50
+5,hybrid,get_customer_with_orders,200,42,1.51,0.0,4.93,4.93,4.93,6103.42,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+5,hybrid,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3029.015,IDHACK,7.0.50
+5,hybrid,update_order,200,42,2.0,0.0,2.0,2.0,0.0,,IXSCAN { _id: 1 },7.0.50
+5,hybrid,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+5,hybrid,add_order,200,42,3.0,0.0,2.0,2.0,1.0,,IDHACK,7.0.50
+50,embedding,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,244.63,IDHACK,7.0.50
+50,embedding,get_customer_orders,200,42,1.0,0.0,1.0,1.0,1.0,37405.37,IDHACK,7.0.50
+50,embedding,get_order,200,42,1.0,0.0,1.0,1.0,1.0,869.965,IXSCAN { orders._id: 1 },7.0.50
+50,embedding,get_customer_with_orders,200,42,1.0,0.0,1.0,1.0,1.0,37512.0,IDHACK,7.0.50
+50,embedding,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3681.0,IDHACK,7.0.50
+50,embedding,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IXSCAN { orders._id: 1 },7.0.50
+50,embedding,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+50,embedding,add_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+50,referencing,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,246.63,IDHACK,7.0.50
+50,referencing,get_customer_orders,200,42,1.0,0.0,52.59,52.59,52.59,38268.4,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+50,referencing,get_order,200,42,1.0,0.0,1.0,1.0,1.0,855.965,IDHACK,7.0.50
+50,referencing,get_customer_with_orders,200,42,2.0,0.0,53.59,53.59,53.59,38515.03,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+50,referencing,get_recent_orders,200,42,1.0,0.0,4.975,4.975,4.975,3734.575,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+50,referencing,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+50,referencing,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+50,referencing,add_order,200,42,1.0,0.0,0.0,0.0,0.0,45.0,,7.0.50
+50,hybrid,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,241.63,IDHACK,7.0.50
+50,hybrid,get_customer_orders,200,42,1.0,0.0,52.59,52.59,52.59,38263.4,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+50,hybrid,get_order,200,42,1.0,0.0,1.0,1.0,1.0,850.965,IDHACK,7.0.50
+50,hybrid,get_customer_with_orders,200,42,1.98,0.0,53.515,53.515,53.515,42014.445,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+50,hybrid,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3685.0,IDHACK,7.0.50
+50,hybrid,update_order,200,42,2.0,0.0,2.0,2.0,0.0,,IXSCAN { _id: 1 },7.0.50
+50,hybrid,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+50,hybrid,add_order,200,42,3.0,0.0,2.0,2.0,1.0,,IDHACK,7.0.50
+500,embedding,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,245.825,IDHACK,7.0.50
+500,embedding,get_customer_orders,200,42,1.0,0.0,1.0,1.0,1.0,353246.48,IDHACK,7.0.50
+500,embedding,get_order,200,42,1.0,0.0,1.0,1.0,1.0,863.97,IXSCAN { orders._id: 1 },7.0.50
+500,embedding,get_customer_with_orders,200,42,1.0,0.0,1.0,1.0,1.0,353353.305,IDHACK,7.0.50
+500,embedding,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3683.09,IDHACK,7.0.50
+500,embedding,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IXSCAN { orders._id: 1 },7.0.50
+500,embedding,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+500,embedding,add_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+500,referencing,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,247.825,IDHACK,7.0.50
+500,referencing,get_customer_orders,200,42,1.0,0.92,497.08,497.08,497.08,361680.115,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+500,referencing,get_order,200,42,1.0,0.0,1.0,1.0,1.0,849.97,IDHACK,7.0.50
+500,referencing,get_customer_with_orders,200,42,2.0,0.92,498.08,498.08,498.08,361927.94,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+500,referencing,get_recent_orders,200,42,1.0,0.0,5.0,5.0,5.0,3737.09,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+500,referencing,update_order,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+500,referencing,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+500,referencing,add_order,200,42,1.0,0.0,0.0,0.0,0.0,45.0,,7.0.50
+500,hybrid,get_customer,200,42,1.0,0.0,1.0,1.0,1.0,242.825,IDHACK,7.0.50
+500,hybrid,get_customer_orders,200,42,1.0,0.92,497.08,497.08,497.08,361670.515,"IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+500,hybrid,get_order,200,42,1.0,0.0,1.0,1.0,1.0,844.97,IDHACK,7.0.50
+500,hybrid,get_customer_with_orders,200,42,2.0,0.92,498.08,498.08,498.08,365478.43,"IDHACK; IXSCAN { customer_id: 1, _id: 1 }",7.0.50
+500,hybrid,get_recent_orders,200,42,1.0,0.0,1.0,1.0,1.0,3687.09,IDHACK,7.0.50
+500,hybrid,update_order,200,42,2.0,0.0,2.0,2.0,0.0,,IXSCAN { _id: 1 },7.0.50
+500,hybrid,update_customer,200,42,1.0,0.0,1.0,1.0,0.0,,IDHACK,7.0.50
+500,hybrid,add_order,200,42,3.0,0.0,2.0,2.0,1.0,,IDHACK,7.0.50

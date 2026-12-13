@@ -1,0 +1,15 @@
+{
+  "experiment": "A",
+  "model": "hybrid",
+  "cardinality": 5,
+  "workload": "crm_w51",
+  "write_pct": 51.0,
+  "repetition": 3,
+  "seed": 44,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 3.433874,
+  "throughput_ops_s": 2912.163,
+  "write_concern": "w:1",
+  "started_at": "2026-12-13T12:20:56+00:00"
+}

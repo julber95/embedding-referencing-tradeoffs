@@ -1,0 +1,15 @@
+{
+  "experiment": "S",
+  "model": "hybrid",
+  "cardinality": 500,
+  "workload": "mixed",
+  "write_pct": 40.0,
+  "repetition": 4,
+  "seed": 45,
+  "n_operations": 10000,
+  "warmup": 500,
+  "duration_s": 9.857269,
+  "throughput_ops_s": 1014.48,
+  "write_concern": "w:1",
+  "started_at": "2026-12-13T13:03:07+00:00"
+}
