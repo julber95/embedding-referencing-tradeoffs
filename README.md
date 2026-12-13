@@ -205,3 +205,26 @@ Sortie `results/query_stats.csv`, une ligne par (cardinalité, modèle, opérati
 opération applicative : commandes, `getMore`, documents et clés d'index examinés, documents
 renvoyés, octets de réponse, plans distincts (`planSummary`), version de MongoDB. La taille de
 réponse est vide quand l'opération contient un `update` (le profiler ne la donne pas).
+
+## Partie P3 – Analyse
+
+### Latences observées (`analysis/observed.py`)
+
+Agrège les runs mixtes des trois sources (`results/raw/` = session 1, `results/session2/`,
+`results/calibration/anchors/`) dans `results/analysis/`, l'entrée commune de l'analyse :
+
+| Fichier | Contenu |
+|---|---|
+| `observed_runs.csv` | une ligne par run : latence moyenne (moyenne de `latency_ms`, la même grandeur que les tᵢ), P50, P95, P99, débit, requêtes par opération |
+| `observed_ops.csv` | une ligne par (run, opération) : nombre et latence moyenne |
+| `observed.csv` | une ligne par (source, cardinalité, workload, modèle) : moyenne sur les 5 répétitions, écart-type et CV, P95/P99/débit moyens, `duplicate_of` |
+
+`duplicate_of` nomme le workload aux fréquences identiques, mesuré dans la même source pour le
+même modèle et la même cardinalité, qui est compté à sa place dans les métriques agrégées
+(`crm_w15`, `crm_to_consultation_00` → `crm` ; `crm_to_consultation_10` → `consultation` ;
+pour H, `crm_r4_to_r5_00` → `crm`). Le script échoue si un run n'a pas ses 10 000 opérations ou
+une configuration ses 5 répétitions.
+
+```bash
+uv run python -m analysis.observed     # ~15 s
+```
