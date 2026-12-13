@@ -50,9 +50,10 @@ def plan(cardinalities, repetitions, workloads, models):
 
 
 def git_commit() -> dict:
+    """Commit and whether tracked files differ from it (untracked files, such as a log, are ignored)."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
+    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
 
 
 def cpu_model() -> str:
