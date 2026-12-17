@@ -29,8 +29,8 @@ Le port 27017 doit être libre (arrêter un `mongod` local : `sudo systemctl sto
 - Les trois jeux ont environ **500 000 commandes** chacun ; seule leur répartition change
   (100 000 clients × 5, 10 000 × 50, 1 000 × 500). Le volume total est donc constant et
   seule la cardinalité varie entre les expériences.
-- Une commande fait environ 760 octets. À cardinalité 500, le plus gros client (999 commandes)
-  pèse environ 0,8 Mo, bien sous la limite de 16 Mo d'un document MongoDB.
+- Une commande fait environ 760 octets. À cardinalité 500, le plus gros client (997 commandes)
+  pèse environ 0,73 Mo (725,6 Ko), bien sous la limite de 16 Mo d'un document MongoDB.
 - Même `--seed` → mêmes fichiers.
 
 ### Modèles (`models/`)
@@ -75,13 +75,16 @@ uv run python scripts/storage_report.py      # 3 modèles × cardinalités 5, 50
 Charge chaque jeu dans chaque modèle (sauf s'il est déjà chargé), puis écrit
 `results/storage.csv`, `results/storage.md` et `results/storage.tex` (tableau pour l'article).
 Duplication = octets des copies `recent_orders` / taille totale des données ; seul l'hybride duplique.
+Les valeurs de l'article ont été relevées juste après le chargement (MongoDB 7.0.48, second poste) :
+après des restaurations (`$out`), `storageSize` change, donc relancer le script sur des bases déjà
+utilisées par le banc d'essai ne redonne pas exactement le même tableau.
 
-### Reste à faire
+### État
 
 - [x] Lancer les tests contre le vrai MongoDB (`MONGO_URI=...`).
 - [x] Modèle hybride (bonus) : *subset pattern*.
 - [x] Tableau de taille et de duplication par modèle et par cardinalité, pour l'article.
-- [ ] Rédaction de la partie « données et modèles » de l'article.
+- [x] Rédaction de la partie « données et modèles » de l'article.
 
 ## Partie P2 – Workloads, runner et expériences
 
