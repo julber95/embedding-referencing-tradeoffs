@@ -16,20 +16,32 @@ docker compose up -d      # MongoDB 7.0.50, 4 Go, cache WiredTiger 1,5 Go (port 
 ## Reproduire
 
 ```bash
-bash scripts/generate_all.sh                          # 3 jeux de données (graine 42)
-uv run python scripts/load.py --cardinality 50        # charge un jeu dans les 3 modèles
+bash scripts/generate_all.sh                          # 3 jeux de données dans data/out/ (graine 42)
 MONGO_URI=mongodb://localhost:27017 uv run pytest     # tests (sans MONGO_URI : mongomock)
-uv run python scripts/storage_report.py               # tableau stockage / duplication
 uv run python -m bench.workloads                      # affiche les 38 workloads
-uv run python -m bench.experiments --out results/rerun   # session 1 (810 runs, ~1 h 50)
-uv run python -m analysis.calibrate                   # calibrage (360 runs) -> tᵢ
-uv run python -m bench.query_stats                    # statistiques du profiler
-uv run python -m analysis.observed                    # agrégation des mesures
-uv run python -m analysis.evaluate                    # prédictions, recommandations, métriques
-uv run python -m analysis.figures                     # figures de l'article
+
+# Stockage : charge lui-même les 3 modèles × 3 cardinalités (--reload : bases fraîches)
+uv run python scripts/storage_report.py --reload --out results/rerun
+
+# Mesures : les bases de référence sont chargées automatiquement depuis data/out/
+uv run python -m bench.experiments --experiments S A B --out results/rerun/raw          # session 1 : E/R (810 runs, ~1 h 50)
+uv run python -m analysis.calibrate --out results/rerun/calibration                     # session 2 : calibrage (360 runs)
+uv run python -m bench.experiments --cardinalities 50 --experiments S --out results/rerun/anchors   # ancrage (50 runs)
+uv run python -m bench.experiments --experiments C --models embedding referencing hybrid --out results/rerun/session2   # trajectoire C (495 runs)
+uv run python -m bench.experiments --experiments S A B --models hybrid --out results/rerun/session2                     # H sur S/A/B (405 runs)
+uv run python -m bench.query_stats --out results/rerun/query_stats.csv                  # statistiques du profiler
+
+# Analyse : lit les mesures du dépôt (results/raw, session2, calibration)
+uv run python -m analysis.observed
+uv run python -m analysis.evaluate
+uv run python -m analysis.figures
 ```
 
+Toutes les commandes de mesure écrivent dans `results/rerun/` pour ne pas toucher aux résultats
+du dépôt (`bench.experiments` et `analysis.calibrate` refusent d'écraser des runs existants,
+`bench.query_stats` et `storage_report.py` réécrivent leur fichier sans prévenir).
 `--dry-run` liste les runs sans les lancer, `--resume` reprend une série interrompue.
+`scripts/load.py --cardinality C` charge un seul jeu (E et R par défaut, `--models` pour H).
 
 ## Organisation
 
@@ -73,9 +85,6 @@ Les trois modèles renvoient exactement les mêmes données (vérifié par `test
 | `results/query_stats.csv` | documents examinés, taille des réponses par opération |
 
 `raw/`, `session2/` et `calibration/` ont chacun un README (format, environnement, bruit).
-
-Le tableau de stockage de l'article a été relevé juste après le chargement (MongoDB 7.0.48,
-second poste). Relancé sur des bases déjà restaurées par le banc d'essai, `storageSize` diffère.
 
 ## Équipe
 
